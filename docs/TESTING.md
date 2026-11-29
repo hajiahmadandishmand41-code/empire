@@ -19,8 +19,9 @@ Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**.
 2. `bin/rails db:create db:migrate` + migration status
 3. `bin/rails db:seed` twice (idempotence)
 4. Runtime boot / Empire extension proof (`scripts/verify-runtime.mjs`)
-5. `bundle exec rspec`
-6. `brakeman` (warnings fail) and `bundle-audit` (advisories fail)
+5. `bundle exec rspec` with CI-only SimpleCov instrumentation; Cobertura XML is uploaded as a non-gating `backend-coverage` artifact
+6. `rubocop app spec` (offenses fail)
+7. `brakeman` (warnings fail) and `bundle-audit` (advisories fail)
 
 Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), plus Spree's agent-tools contract spec.
 

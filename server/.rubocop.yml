@@ -6,7 +6,7 @@ AllCops:
   # line option.
   UseCache: true
 
-  TargetRubyVersion: 3.3
+  TargetRubyVersion: 4.0
 
   NewCops: enable
 

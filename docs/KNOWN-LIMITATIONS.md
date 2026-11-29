@@ -31,5 +31,7 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 ## Deployment / operations
 
 - No production deployment performed; no real gateway/carrier/SMTP/object storage connected.
+- Render's web service runs `db:migrate` and the idempotent `db:seed` as a pre-deploy command; the Docker entrypoint itself only starts the requested process. Verify the Render plan supports pre-deploy commands before relying on this in a live deployment.
 - Backup automation documented only.
-- No penetration test; Brakeman/bundle-audit run in CI (status in TESTING/report).
+- No penetration test; Brakeman/bundle-audit and RuboCop run in CI (status in TESTING/report). Coverage is collected as a non-gating Cobertura artifact.
+- Backend quality checks and specs remain unverified locally because Ruby, Bundler, PostgreSQL and Docker are absent; consult CI for pass/fail evidence.

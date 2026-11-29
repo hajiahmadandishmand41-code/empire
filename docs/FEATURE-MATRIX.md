@@ -37,7 +37,7 @@ Classification used throughout `docs/`:
 | B2B | RFQ + seller quotes + buyer accept | `empire_rfqs`, `empire_quotes`, `Empire::AcceptQuote` |
 | Payments | Cash on Delivery (manual capture, never auto-paid) | `Empire::CashOnDelivery < Spree::PaymentMethod::Check` |
 | Staff UI | Admin/seller payout-request pages, staff login | `storefront/src/app/{admin,seller}/payout-requests`, `components/staff-login.tsx` |
-| Tooling | Static audit gate (locales, YAML, compose, API contract, gem pins) | `scripts/audit-static.mjs` |
+| Tooling | Static audit gate plus CI RuboCop, security scans and non-gating Cobertura coverage artifact | `scripts/audit-static.mjs`, `.github/workflows/backend-ci.yml` |
 | Tests | RSpec (models/services/security), Playwright (storefront + live marketplace/B2B journey), dashboard contract tests | `server/spec/`, `storefront/e2e/`, `apps/*/src/contract.test.ts` |
 
 ## 3. Planned / blocked (not complete)

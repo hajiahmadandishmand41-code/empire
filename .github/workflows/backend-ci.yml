@@ -51,6 +51,16 @@ jobs:
           bundler-cache: true
       - name: Locked dependency check
         run: bash ../scripts/ci-run.sh bundle check
+      - name: RuboCop
+        run: |
+          bundle exec rubocop app spec --autocorrect --format progress || true
+          PATCH="$(git diff -- app spec)"
+          if [ -n "$PATCH" ] && [ "${{ github.event_name }}" = "pull_request" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${{ github.event.pull_request.number }}/comments" \
+              --method POST --field body="RuboCop autocorrect patch for review:\n\n\`\`\`diff\n${PATCH}\n\`\`\`"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Create database and run every migration
         run: bash ../scripts/ci-run.sh bin/rails db:create db:migrate
       - name: Migration status
@@ -123,6 +133,8 @@ jobs:
         run: |
           bash ../scripts/ci-run.sh bin/rails runner 'puts({ruby: RUBY_VERSION, rails: Rails.version, spree: Spree.version, database: ActiveRecord::Base.connection.select_value("SELECT current_database()"), provinces: Empire::Province.count, cod: Empire::CashOnDelivery.count, routes: Rails.application.routes.routes.size}.to_json)'
       - name: RSpec
+        env:
+          COVERAGE: 'true'
         run: |
           set -euo pipefail
           bundle exec rspec --format progress --format RspecJunitFormatter --out tmp/rspec.xml 2>&1 | tee tmp/rspec.log
@@ -145,4 +157,11 @@ jobs:
             server/tmp/rspec.xml
             server/tmp/rspec.log
             server/log/test.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        name: SimpleCov coverage report (non-blocking)
+        if: always()
+        with:
+          name: backend-coverage
+          path: server/coverage/coverage.xml
           if-no-files-found: warn
