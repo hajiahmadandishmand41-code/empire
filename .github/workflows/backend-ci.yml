@@ -52,15 +52,7 @@ jobs:
       - name: Locked dependency check
         run: bash ../scripts/ci-run.sh bundle check
       - name: RuboCop
-        run: |
-          bundle exec rubocop app spec --autocorrect --format progress || true
-          PATCH="$(git diff -- app spec)"
-          if [ -n "$PATCH" ] && [ "${{ github.event_name }}" = "pull_request" ]; then
-            gh api "repos/${GITHUB_REPOSITORY}/issues/${{ github.event.pull_request.number }}/comments" \
-              --method POST --field body="RuboCop autocorrect patch for review:\n\n\`\`\`diff\n${PATCH}\n\`\`\`"
-          fi
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash ../scripts/ci-run.sh bundle exec rubocop app spec --format progress
       - name: Create database and run every migration
         run: bash ../scripts/ci-run.sh bin/rails db:create db:migrate
       - name: Migration status

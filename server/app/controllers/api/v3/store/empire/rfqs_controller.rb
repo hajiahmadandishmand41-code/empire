@@ -39,8 +39,8 @@ module Api
 
           def visible
             standing = current_user.company_standing(store: current_store).select(:id)
-            ::Empire::Rfq.where(store: current_store).where(customer: current_user)
-                         .or(::Empire::Rfq.where(store: current_store).where(company_id: standing)).order(created_at: :desc)
+            ::Empire::Rfq.where(store: current_store).where(customer: current_user).
+              or(::Empire::Rfq.where(store: current_store).where(company_id: standing)).order(created_at: :desc)
           end
 
           def assign_reference(rfq, name, scope)
@@ -60,10 +60,12 @@ module Api
                      budget_min: rfq.budget_min&.to_s, budget_max: rfq.budget_max&.to_s,
                      company_id: rfq.company&.prefixed_id, variant_id: rfq.variant&.prefixed_id,
                      seller_id: rfq.seller&.prefixed_id, expires_at: rfq.expires_at, created_at: rfq.created_at }
-            data[:quotes] = rfq.quotes.order(:created_at).map { |quote|
-              { id: quote.id, seller_id: quote.seller.prefixed_id, amount: quote.amount.to_s,
-                currency: quote.currency, status: quote.status, notes: quote.notes }
-            } if quotes
+            if quotes
+              data[:quotes] = rfq.quotes.order(:created_at).map do |quote|
+                { id: quote.id, seller_id: quote.seller.prefixed_id, amount: quote.amount.to_s,
+                  currency: quote.currency, status: quote.status, notes: quote.notes }
+              end
+            end
             data
           end
         end

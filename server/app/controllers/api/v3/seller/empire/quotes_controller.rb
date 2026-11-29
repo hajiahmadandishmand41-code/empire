@@ -16,8 +16,8 @@ module Api
             ActiveRecord::Base.transaction do
               # Lock the parent before validating the quote. Several sellers may
               # quote the same open RFQ, but acceptance closes it atomically.
-              rfq = ::Empire::Rfq.where(store: current_store).where(status: %i[open quoted])
-                                 .where(seller_id: [nil, current_seller.id]).lock.find(params[:rfq_id])
+              rfq = ::Empire::Rfq.where(store: current_store).where(status: %i[open quoted]).
+                    where(seller_id: [nil, current_seller.id]).lock.find(params[:rfq_id])
               if rfq.expired?
                 return render_error(code: 'quote_unavailable', message: I18n.t('empire.quote_unavailable'), status: :unprocessable_content)
               end

@@ -24,9 +24,9 @@ module Api
             { id: province.id, code: province.code, name: province.localized_name,
               name_dari: province.name, name_english: province.name_en,
               translation_status: { 'ps-AF' => 'draft' },
-              districts: province.districts.active.order(:name).map { |district|
+              districts: province.districts.active.order(:name).map do |district|
                 { id: district.id, name: district.localized_name, name_dari: district.name, name_english: district.name_en }
-              } }
+              end }
           end
         end
       end

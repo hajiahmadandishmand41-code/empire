@@ -15,7 +15,7 @@ RSpec.describe Empire::ReviewPayoutRequest, type: :service do
 
   def earn(amount)
     create(:seller_transfer, seller: seller, store: store, currency: 'AFN', amount: amount, status: 'completed',
-           order: create(:completed_order_with_totals, store: store, seller: seller, currency: 'AFN'))
+                             order: create(:completed_order_with_totals, store: store, seller: seller, currency: 'AFN'))
   end
 
   it 'requires a staff reviewer, never a customer or seller principal' do
