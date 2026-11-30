@@ -164,7 +164,9 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     quote = create(:empire_quote, rfq: rfq, seller: seller)
     payout_request = create_payout_request(assigned_seller: seller, reviewer: admin)
     province = Empire::Province.create!(code: 'QZ8', name: 'ولایت نمونه', name_en: 'Sample Province', active: true)
-    district = Empire::District.create!(province: province, name: 'ناحیه نمونه', name_en: 'Sample District', active: true)
+    district = Empire::District.create!(province: province, name: 'District B', name_en: 'District B', active: true)
+    first_district = Empire::District.create!(province: province, name: 'District A', name_en: 'District A', active: true)
+    Empire::District.create!(province: province, name: 'District C', name_en: 'District C', active: false)
 
     get "/api/v3/store/empire/rfqs/#{rfq.id}", headers: store_headers(buyer)
     expect_status!(200)
@@ -203,8 +205,9 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     get "/api/v3/store/empire/provinces/#{province.id}", headers: store_headers(buyer)
     expect_status!(200)
     expect(body_json.keys).to contain_exactly('id', 'code', 'name', 'name_dari', 'name_english', 'translation_status', 'districts')
-    expect(body_json.dig('districts', 0)).to include('id' => district.id, 'name' => district.name,
-                                                     'name_dari' => district.name, 'name_english' => district.name_en)
+    expect(body_json['districts'].map { |row| row['id'] }).to eq([first_district.id, district.id])
+    expect(body_json.dig('districts', 0)).to include('id' => first_district.id, 'name' => first_district.name,
+                                                     'name_dari' => first_district.name, 'name_english' => first_district.name_en)
   end
 
   it 'does not increase select-query count with larger Empire collections' do

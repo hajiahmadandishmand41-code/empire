@@ -4,7 +4,7 @@ module Empire
   class ProvinceSerializer
     def self.call(province)
       districts = if province.association(:districts).loaded?
-                    province.districts.select(&:active?)
+                    province.districts.select(&:active?).sort_by(&:name)
                   else
                     province.districts.active.order(:name).to_a
                   end
