@@ -39,7 +39,6 @@ module Api
               render_error(code: 'payout_review_failed', message: result.error, status: :unprocessable_content)
             end
           end
-
         end
       end
     end

@@ -26,14 +26,14 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     payload
   end
 
-  def select_query_count
+  def select_query_count(&block)
     statements = []
     callback = lambda do |_name, _started, _finished, _unique_id, payload|
       sql = payload[:sql].to_s
       statements << sql if sql.match?(/\A\s*SELECT\b/i) && payload[:name] != 'SCHEMA'
     end
 
-    ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') { yield }
+    ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &block)
     statements.length
   end
 
@@ -48,7 +48,7 @@ RSpec.describe 'Empire API collection contracts', type: :request do
 
   def create_payout_request(assigned_seller:, reviewer:, payout: nil)
     create(:empire_payout_request, seller: assigned_seller, reviewed_by: reviewer,
-                                    reviewed_at: Time.current, payout: payout, status: :approved)
+                                   reviewed_at: Time.current, payout: payout, status: :approved)
   end
 
   def create_payout_with_sweep(assigned_seller:, reviewer:)
@@ -83,16 +83,80 @@ RSpec.describe 'Empire API collection contracts', type: :request do
   end
 
   it 'uses the default page size and clamps oversized limits' do
-    Empire::Province.create!(code: 'QZ9', name: 'ولایت آزمایشی', name_en: 'Test Province', active: true)
+    28.times do |index|
+      Empire::Province.create!(code: "QZ#{index.to_s.rjust(2, '0')}", name: "ولایت #{index}",
+                               name_en: "Test Province #{index}", active: true)
+    end
 
     get '/api/v3/store/empire/provinces', params: { page: '-1', limit: '0' }, headers: store_headers(buyer)
     expect_status!(200)
     expect(body_json.dig('meta', 'page')).to eq(1)
     expect(body_json.dig('meta', 'limit')).to eq(25)
+    expect(body_json['data'].length).to eq(25)
 
     get '/api/v3/store/empire/provinces', params: { page: '1', limit: '9999' }, headers: store_headers(buyer)
     expect_status!(200)
     expect(body_json.dig('meta', 'limit')).to eq(100)
+    expect(body_json['data'].length).to eq([body_json.dig('meta', 'count'), 100].min)
+  end
+
+  it 'falls back to safe pagination defaults for malformed parameters' do
+    get '/api/v3/store/empire/provinces', params: { page: 'next', limit: 'many' }, headers: store_headers(buyer)
+
+    expect_status!(200)
+    expect(body_json.dig('meta', 'page')).to eq(1)
+    expect(body_json.dig('meta', 'limit')).to eq(25)
+    expect(body_json.dig('meta', 'in')).to eq(body_json['data'].length)
+  end
+
+  it 'returns an empty page with truthful range metadata past the final page' do
+    Empire::Province.create!(code: 'ZZ1', name: 'ولایت آزمایشی', name_en: 'Boundary Province', active: true)
+
+    get '/api/v3/store/empire/provinces', params: { page: 999, limit: 1 }, headers: store_headers(buyer)
+
+    expect_status!(200)
+    expect(body_json['data']).to be_empty
+    expect(body_json['meta']).to include(
+      'page' => 999,
+      'limit' => 1,
+      'from' => nil,
+      'to' => nil,
+      'in' => 0,
+      'next' => nil
+    )
+  end
+
+  it 'returns zero-result metadata for empty seller collections' do
+    get '/api/v3/seller/empire/quotes', headers: seller_headers(seller_user, seller)
+
+    expect_status!(200)
+    expect(body_json).to include('data' => [])
+    expect(body_json['meta']).to include('count' => 0, 'pages' => 0, 'from' => nil, 'to' => nil, 'previous' => nil, 'next' => nil)
+
+    get '/api/v3/seller/empire/payout_requests', headers: seller_headers(seller_user, seller)
+
+    expect_status!(200)
+    expect(body_json).to include('data' => [])
+    expect(body_json['meta']).to include('count' => 0, 'pages' => 0, 'from' => nil, 'to' => nil)
+  end
+
+  it 'isolates seller quote and payout-request lists to the authenticated seller' do
+    other_seller = create(:seller, :approved, store: empire_store)
+    own_quote = create(:empire_quote, rfq: create(:empire_rfq, store: empire_store, customer: buyer), seller: seller)
+    create(:empire_quote, rfq: create(:empire_rfq, store: empire_store, customer: buyer), seller: other_seller)
+    own_request = create_payout_request(assigned_seller: seller, reviewer: admin)
+    create_payout_request(assigned_seller: other_seller, reviewer: admin)
+    headers = seller_headers(seller_user, seller)
+
+    get '/api/v3/seller/empire/quotes', headers: headers
+
+    expect_status!(200)
+    expect(body_json['data'].map { |row| row['id'] }).to contain_exactly(own_quote.id)
+
+    get '/api/v3/seller/empire/payout_requests', headers: headers
+
+    expect_status!(200)
+    expect(body_json['data'].map { |row| row['id'] }).to contain_exactly(own_request.id)
   end
 
   it 'keeps the existing serialized fields for all Empire resource lists and RFQ show' do
@@ -182,8 +246,8 @@ RSpec.describe 'Empire API collection contracts', type: :request do
         get path, params: { limit: 100 }, headers: headers
         expect_status!(200)
       end
-      expect(expanded_count).to be <= baseline.fetch(path) + 2,
-                              "#{path} used #{expanded_count} SELECTs for more records (baseline #{baseline.fetch(path)})"
+      failure_message = "#{path} used #{expanded_count} SELECTs for more records (baseline #{baseline.fetch(path)})"
+      expect(expanded_count).to be <= baseline.fetch(path) + 2, failure_message
     end
   end
 

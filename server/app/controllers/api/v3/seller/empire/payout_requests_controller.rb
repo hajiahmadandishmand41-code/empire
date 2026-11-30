@@ -28,7 +28,6 @@ module Api
           rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
             render_error(code: 'payout_request_invalid', message: I18n.t('empire.payout_request_invalid'), status: :unprocessable_content)
           end
-
         end
       end
     end

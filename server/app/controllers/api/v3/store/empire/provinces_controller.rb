@@ -20,7 +20,6 @@ module Api
             province = ::Empire::Province.active.includes(districts: -> { ::Empire::District.active.order(:name) }).find(params[:id])
             render json: ::Empire::ProvinceSerializer.call(province)
           end
-
         end
       end
     end

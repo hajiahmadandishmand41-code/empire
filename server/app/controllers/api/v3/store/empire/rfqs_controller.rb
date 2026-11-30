@@ -57,7 +57,6 @@ module Api
           def rfq_params
             params.permit(:title, :description, :requested_quantity, :budget_min, :budget_max, :expires_at)
           end
-
         end
       end
     end

@@ -37,7 +37,6 @@ module Api
           rescue ActiveRecord::RecordNotUnique
             render_error(code: 'quote_unavailable', message: I18n.t('empire.quote_unavailable'), status: :unprocessable_content)
           end
-
         end
       end
     end

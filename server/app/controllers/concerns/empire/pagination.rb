@@ -16,7 +16,7 @@ module Empire
       pages = (count.to_f / limit).ceil
       records = scope.offset((page - 1) * limit).limit(limit).to_a
       from = records.any? ? ((page - 1) * limit) + 1 : nil
-      to = from && from + records.length - 1
+      to = from && (from + records.length - 1)
 
       meta = {
         page: page,

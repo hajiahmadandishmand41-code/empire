@@ -88,8 +88,22 @@ const pagination = contract.empire_pagination;
 const empireGetOperations = new Set(contract.empire.filter(([method]) => method === 'get').map(([, operationPath]) => operationPath));
 if (!pagination || pagination.default_limit !== 25 || pagination.max_limit !== 100) fail('Empire pagination defaults/max limit must match the documented contract');
 if (JSON.stringify(pagination.meta_fields) !== JSON.stringify(['page', 'limit', 'count', 'pages', 'from', 'to', 'in', 'previous', 'next'])) fail('Empire pagination metadata fields must mirror Store API v3');
-for (const [method, operationPath] of pagination.operations || []) {
-  if (method !== 'get' || !empireGetOperations.has(operationPath)) fail(`Empire pagination contract references an unregistered GET operation: ${method} ${operationPath}`);
+const expectedPaginationOperations = new Set([
+  'GET /api/v3/store/empire/provinces',
+  'GET /api/v3/store/empire/rfqs',
+  'GET /api/v3/admin/empire/rfqs',
+  'GET /api/v3/seller/empire/quotes',
+  'GET /api/v3/admin/empire/payout_requests',
+  'GET /api/v3/seller/empire/payout_requests'
+]);
+const documentedPaginationOperations = (pagination.operations || []).map(([method, operationPath]) => {
+  const operation = `${method.toUpperCase()} ${operationPath}`;
+  if (method !== 'get' || !empireGetOperations.has(operationPath)) fail(`Empire pagination contract references an unregistered GET operation: ${operation}`);
+  return operation;
+});
+if (new Set(documentedPaginationOperations).size !== documentedPaginationOperations.length ||
+    JSON.stringify([...documentedPaginationOperations].sort()) !== JSON.stringify([...expectedPaginationOperations].sort())) {
+  fail('Empire pagination contract must cover each collection endpoint exactly once');
 }
 const lock = read('server/Gemfile.lock');
 const dependencies = lock.split(/^DEPENDENCIES$/m)[1]?.split(/^[A-Z][A-Z ]+$/m)[0] || '';
