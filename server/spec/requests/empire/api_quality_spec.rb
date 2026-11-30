@@ -26,14 +26,14 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     payload
   end
 
-  def select_query_count(&block)
+  def select_query_count(&)
     statements = []
     callback = lambda do |_name, _started, _finished, _unique_id, payload|
       sql = payload[:sql].to_s
       statements << sql if sql.match?(/\A\s*SELECT\b/i) && payload[:name] != 'SCHEMA'
     end
 
-    ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &block)
+    ActiveSupport::Notifications.subscribed(callback, 'sql.active_record', &)
     statements.length
   end
 
