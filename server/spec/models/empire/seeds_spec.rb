@@ -4,7 +4,7 @@ require 'rails_helper'
 
 RSpec.describe 'Empire reference seeds', type: :model do
   around do |example|
-    previous = ENV['EMPIRE_SEED_DEMO']
+    previous = ENV.fetch('EMPIRE_SEED_DEMO', nil)
     ENV['EMPIRE_SEED_DEMO'] = 'false'
     example.run
   ensure
@@ -13,7 +13,7 @@ RSpec.describe 'Empire reference seeds', type: :model do
 
   it 'is idempotent and never offers unreviewed Pashto' do
     load Rails.root.join('db/seeds/empire_seed.rb')
-    expect { load Rails.root.join('db/seeds/empire_seed.rb') }.not_to change { Empire::Province.count }
+    expect { load Rails.root.join('db/seeds/empire_seed.rb') }.not_to(change { Empire::Province.count })
     expect(Empire::Province.count).to eq(34)
     expect(Empire::Province.where.not(name_ps: nil)).to be_empty
     expect(Empire::District.where.not(name_ps: nil)).to be_empty
@@ -46,7 +46,7 @@ RSpec.describe 'Empire reference seeds', type: :model do
     # Prove the whole native chain, not just the flags: seller stock must be
     # allocated into a fulfillment that actually quotes the shared AFN rate.
     address = build(:address, country: Spree::Country.by_iso('AF'), postal_code: nil,
-                    state_name: 'کابل', city: 'کابل', address1: 'کوچه آزمایشی، خانه ۱')
+                              state_name: 'کابل', city: 'کابل', address1: 'کوچه آزمایشی، خانه ۱')
     cart = create(:cart, store: store, currency: 'AFN')
     added = Spree.cart_add_item_workflow.call(cart: cart, variant: product.default_variant, quantity: 1)
     expect(added).to be_success
@@ -60,7 +60,7 @@ RSpec.describe 'Empire reference seeds', type: :model do
 
   it 'makes an Afghan address valid without inventing a postal code' do
     address = build(:address, country: Spree::Country.by_iso('AF'), postal_code: nil,
-                    state_name: 'کابل', city: 'کابل', address1: 'کوچه آزمایشی، خانه ۱')
+                              state_name: 'کابل', city: 'کابل', address1: 'کوچه آزمایشی، خانه ۱')
     expect(address).to be_valid
     expect(Spree::Country.by_iso('US')).to be_zipcode_required
   end

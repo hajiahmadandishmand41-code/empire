@@ -51,6 +51,8 @@ jobs:
           bundler-cache: true
       - name: Locked dependency check
         run: bash ../scripts/ci-run.sh bundle check
+      - name: RuboCop
+        run: bash ../scripts/ci-run.sh bundle exec rubocop app spec --format progress
       - name: Create database and run every migration
         run: bash ../scripts/ci-run.sh bin/rails db:create db:migrate
       - name: Migration status
@@ -123,6 +125,8 @@ jobs:
         run: |
           bash ../scripts/ci-run.sh bin/rails runner 'puts({ruby: RUBY_VERSION, rails: Rails.version, spree: Spree.version, database: ActiveRecord::Base.connection.select_value("SELECT current_database()"), provinces: Empire::Province.count, cod: Empire::CashOnDelivery.count, routes: Rails.application.routes.routes.size}.to_json)'
       - name: RSpec
+        env:
+          COVERAGE: 'true'
         run: |
           set -euo pipefail
           bundle exec rspec --format progress --format RspecJunitFormatter --out tmp/rspec.xml 2>&1 | tee tmp/rspec.log
@@ -145,4 +149,11 @@ jobs:
             server/tmp/rspec.xml
             server/tmp/rspec.log
             server/log/test.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        name: SimpleCov coverage report (non-blocking)
+        if: always()
+        with:
+          name: backend-coverage
+          path: server/coverage/coverage.xml
           if-no-files-found: warn

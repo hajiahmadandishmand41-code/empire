@@ -8,7 +8,7 @@ module Empire
         quote.lock!
         unless quote.rfq_id == rfq.id && quote.pending? && %w[open quoted].include?(rfq.status) && !rfq.expired?
           quote.errors.add(:base, I18n.t('empire.quote_unavailable'))
-          raise ActiveRecord::RecordInvalid.new(quote)
+          raise ActiveRecord::RecordInvalid, quote
         end
 
         quote.update!(status: :accepted, responded_at: Time.current)

@@ -18,7 +18,7 @@ module Api
             end
 
             request = ::Empire::PayoutRequest.create!(seller: current_seller, currency: current_store.default_currency,
-                                                     note: params[:note].to_s.presence)
+                                                      note: params[:note].to_s.presence)
             render json: serialize(request), status: :created
           rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
             render_error(code: 'payout_request_invalid', message: I18n.t('empire.payout_request_invalid'), status: :unprocessable_content)

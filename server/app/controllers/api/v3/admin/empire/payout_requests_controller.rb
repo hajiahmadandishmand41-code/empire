@@ -29,7 +29,7 @@ module Api
           def review(approve:)
             request = scoped_requests.find(params[:id])
             result = ::Empire::ReviewPayoutRequest.call(request: request, reviewer: current_user,
-                                                       approve: approve, reason: params[:reason])
+                                                        approve: approve, reason: params[:reason])
             if result.success?
               render json: serialize(result.request)
             else

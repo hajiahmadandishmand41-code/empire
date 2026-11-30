@@ -15,7 +15,7 @@ RSpec.describe 'Empire backend authorization', type: :request do
 
   def earn_for(target_seller)
     create(:seller_transfer, seller: target_seller, store: empire_store, currency: 'AFN', amount: '1080.00', status: 'completed',
-           order: create(:completed_order_with_totals, store: empire_store, seller: target_seller, currency: 'AFN'))
+                             order: create(:completed_order_with_totals, store: empire_store, seller: target_seller, currency: 'AFN'))
   end
 
   it 'rejects an anonymous customer JWT path and an anonymous admin path' do
@@ -38,7 +38,7 @@ RSpec.describe 'Empire backend authorization', type: :request do
     get '/api/v3/admin/commission_rates', headers: seller_headers(seller_user, seller)
     expect_status!(401)
     patch "/api/v3/admin/sellers/#{other_seller.prefixed_id}/approve", params: { override_requirements: true }.to_json,
-          headers: seller_headers(seller_user, seller)
+                                                                       headers: seller_headers(seller_user, seller)
     expect_status!(401)
   end
 
@@ -58,7 +58,7 @@ RSpec.describe 'Empire backend authorization', type: :request do
     expect { Rails.application.routes.recognize_path("/api/v3/seller/commission_rates/#{rate.id}", method: :patch) }.
       to raise_error(ActionController::RoutingError)
     patch '/api/v3/seller/profile', params: { name: 'Updated shop', commission_rate: 0 }.to_json,
-          headers: seller_headers(seller_user, seller)
+                                    headers: seller_headers(seller_user, seller)
     expect_status!(200)
     expect(rate.reload.value).to eq(10)
   end
@@ -66,7 +66,7 @@ RSpec.describe 'Empire backend authorization', type: :request do
   it 'lets a seller request settlement but never review it' do
     earn_for(seller)
     post '/api/v3/seller/empire/payout_requests', params: { note: 'Please review', status: 'approved' }.to_json,
-         headers: seller_headers(seller_user, seller)
+                                                  headers: seller_headers(seller_user, seller)
     expect_status!(201)
     request = Empire::PayoutRequest.find(body_json.fetch('id'))
     expect(request.status).to eq('requested')
@@ -103,10 +103,10 @@ RSpec.describe 'Empire backend authorization', type: :request do
   it 'allows only an authorized operator to approve a seller' do
     pending = create(:seller, store: empire_store, status: 'pending')
     patch "/api/v3/admin/sellers/#{pending.prefixed_id}/approve", params: { override_requirements: true }.to_json,
-          headers: store_headers(buyer)
+                                                                  headers: store_headers(buyer)
     expect_status!(401)
     patch "/api/v3/admin/sellers/#{pending.prefixed_id}/approve", params: { override_requirements: true }.to_json,
-          headers: admin_headers(admin)
+                                                                  headers: admin_headers(admin)
     expect_status!(200)
     expect(pending.reload.status).to eq('approved')
   end

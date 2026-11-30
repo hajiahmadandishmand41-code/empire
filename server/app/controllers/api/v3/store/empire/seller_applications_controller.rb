@@ -23,19 +23,22 @@ module Api
             seller = nil
             ActiveRecord::Base.transaction do
               user = Spree.admin_user_class.create!(email: attributes[:email].to_s.strip.downcase,
-                                                   password: attributes[:password],
-                                                   password_confirmation: attributes[:password_confirmation],
-                                                   first_name: attributes[:shop_name].to_s.strip, last_name: 'Empire')
+                                                    password: attributes[:password],
+                                                    password_confirmation: attributes[:password_confirmation],
+                                                    first_name: attributes[:shop_name].to_s.strip, last_name: 'Empire')
               result = Spree.seller_create_workflow.call(store: current_store,
-                                                        attributes: { name: attributes[:shop_name].to_s.strip,
-                                                                      contact_email: user.email,
-                                                                      registration_number: attributes[:registration_number].to_s.presence })
+                                                         attributes: { name: attributes[:shop_name].to_s.strip,
+                                                                       contact_email: user.email,
+                                                                       registration_number: attributes[:registration_number].to_s.presence })
               raise ActiveRecord::Rollback unless result.success?
 
               seller = result.value
               seller.add_user(user)
             end
-            return render_error(code: 'validation_error', message: I18n.t('empire.application_invalid'), status: :unprocessable_content) if seller.nil?
+            if seller.nil?
+              return render_error(code: 'validation_error', message: I18n.t('empire.application_invalid'),
+                                  status: :unprocessable_content)
+            end
 
             render json: { id: seller.prefixed_id, status: seller.status, seller_panel: '/sellers' }, status: :created
           rescue ActiveRecord::RecordInvalid
