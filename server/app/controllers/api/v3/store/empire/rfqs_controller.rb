@@ -6,12 +6,15 @@ module Api
       module Empire
         class RfqsController < BaseController
           def index
-            render json: { data: visible.map { |rfq| serialize(rfq) } }
+            scope = visible.includes(:company, :variant, :seller, quotes: :seller)
+            rfqs, meta = paginate_collection(scope)
+
+            render json: { data: rfqs.map { |rfq| ::Empire::RfqSerializer.call(rfq) }, meta: meta }
           end
 
           def show
-            rfq = visible.find(params[:id])
-            render json: serialize(rfq, quotes: true)
+            rfq = visible.includes(:company, :variant, :seller, quotes: :seller).find(params[:id])
+            render json: ::Empire::RfqSerializer.call(rfq, quotes: true)
           end
 
           def create
@@ -20,17 +23,18 @@ module Api
             assign_reference(rfq, :seller, current_store.sellers)
             assign_reference(rfq, :variant, Spree::Variant.joins(:product).where(spree_products: { store_id: current_store.id }))
             if rfq.save
-              render json: serialize(rfq), status: :created
+              render json: ::Empire::RfqSerializer.call(rfq), status: :created
             else
               render_validation_error(rfq.errors)
             end
           end
 
           def accept
-            rfq = visible.find(params[:id])
+            rfq = visible.includes(:company, :variant, :seller, quotes: :seller).find(params[:id])
             quote = rfq.quotes.find(params[:quote_id])
             ::Empire::AcceptQuote.call(rfq: rfq, quote: quote)
-            render json: serialize(rfq.reload, quotes: true)
+            refreshed_rfq = visible.includes(:company, :variant, :seller, quotes: :seller).find(params[:id])
+            render json: ::Empire::RfqSerializer.call(refreshed_rfq, quotes: true)
           rescue ActiveRecord::RecordInvalid => e
             render_error(code: 'quote_unavailable', message: e.message, status: :unprocessable_content)
           end
@@ -52,21 +56,6 @@ module Api
 
           def rfq_params
             params.permit(:title, :description, :requested_quantity, :budget_min, :budget_max, :expires_at)
-          end
-
-          def serialize(rfq, quotes: false)
-            data = { id: rfq.id, title: rfq.title, description: rfq.description, status: rfq.status,
-                     requested_quantity: rfq.requested_quantity, currency: rfq.currency,
-                     budget_min: rfq.budget_min&.to_s, budget_max: rfq.budget_max&.to_s,
-                     company_id: rfq.company&.prefixed_id, variant_id: rfq.variant&.prefixed_id,
-                     seller_id: rfq.seller&.prefixed_id, expires_at: rfq.expires_at, created_at: rfq.created_at }
-            if quotes
-              data[:quotes] = rfq.quotes.order(:created_at).map do |quote|
-                { id: quote.id, seller_id: quote.seller.prefixed_id, amount: quote.amount.to_s,
-                  currency: quote.currency, status: quote.status, notes: quote.notes }
-              end
-            end
-            data
           end
         end
       end

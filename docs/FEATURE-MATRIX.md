@@ -34,7 +34,7 @@ Classification used throughout `docs/`:
 | Afghanistan geo | 34 provinces + districts (Dari/English) | `empire_provinces`, `empire_districts`, `server/db/seeds/empire_seed.rb` |
 | Marketplace | Seller application → pending native seller; staff approves via native Admin API | `POST /api/v3/store/empire/seller_applications` |
 | Marketplace | Payout **review** gate before native payout sweep | `empire_payout_requests`, `Empire::ReviewPayoutRequest` |
-| B2B | RFQ + seller quotes + buyer accept | `empire_rfqs`, `empire_quotes`, `Empire::AcceptQuote` |
+| B2B | RFQ + seller quotes + buyer accept | `empire_rfqs`, `empire_quotes`, `Empire::AcceptQuote`; Empire list endpoints use Store API v3 pagination metadata |
 | Payments | Cash on Delivery (manual capture, never auto-paid) | `Empire::CashOnDelivery < Spree::PaymentMethod::Check` |
 | Staff UI | Admin/seller payout-request pages, staff login | `storefront/src/app/{admin,seller}/payout-requests`, `components/staff-login.tsx` |
 | Tooling | Static audit gate plus CI RuboCop, security scans and non-gating Cobertura coverage artifact | `scripts/audit-static.mjs`, `.github/workflows/backend-ci.yml` |

@@ -5,10 +5,15 @@ module Api
     module Seller
       module Empire
         class QuotesController < Spree::Api::V3::Seller::BaseController
+          include ::Empire::Pagination
+
           scoped_resource :quotes
 
           def index
-            render json: { data: ::Empire::Quote.where(seller: current_seller).order(created_at: :desc).map { |quote| serialize(quote) } }
+            scope = ::Empire::Quote.where(seller: current_seller).includes(:seller, :rfq).order(created_at: :desc)
+            quotes, meta = paginate_collection(scope)
+
+            render json: { data: quotes.map { |quote| ::Empire::QuoteSerializer.call(quote) }, meta: meta }
           end
 
           def create
@@ -26,18 +31,11 @@ module Api
                                               amount: params[:amount], notes: params[:notes])
               rfq.update!(status: :quoted) if rfq.open?
             end
-            render json: serialize(quote), status: :created
+            render json: ::Empire::QuoteSerializer.call(quote), status: :created
           rescue ActiveRecord::RecordInvalid => e
             render_validation_error(e.record.errors)
           rescue ActiveRecord::RecordNotUnique
             render_error(code: 'quote_unavailable', message: I18n.t('empire.quote_unavailable'), status: :unprocessable_content)
-          end
-
-          private
-
-          def serialize(quote)
-            { id: quote.id, rfq_id: quote.rfq_id, seller_id: quote.seller.prefixed_id,
-              amount: quote.amount.to_s, currency: quote.currency, status: quote.status, notes: quote.notes }
           end
         end
       end

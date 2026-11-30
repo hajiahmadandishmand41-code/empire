@@ -9,24 +9,16 @@ module Api
           allow_guest_storefront_access!
 
           def index
-            render json: { data: ::Empire::Province.active.order(:code).includes(:districts).map { |province| serialize(province) },
+            scope = ::Empire::Province.active.order(:code).includes(:districts)
+            provinces, meta = paginate_collection(scope)
+
+            render json: { data: provinces.map { |province| ::Empire::ProvinceSerializer.call(province) }, meta: meta,
                            translations: { 'ps-AF' => 'draft' } }
           end
 
           def show
-            province = ::Empire::Province.active.find(params[:id])
-            render json: serialize(province)
-          end
-
-          private
-
-          def serialize(province)
-            { id: province.id, code: province.code, name: province.localized_name,
-              name_dari: province.name, name_english: province.name_en,
-              translation_status: { 'ps-AF' => 'draft' },
-              districts: province.districts.active.order(:name).map do |district|
-                { id: district.id, name: district.localized_name, name_dari: district.name, name_english: district.name_en }
-              end }
+            province = ::Empire::Province.active.includes(:districts).find(params[:id])
+            render json: ::Empire::ProvinceSerializer.call(province)
           end
         end
       end

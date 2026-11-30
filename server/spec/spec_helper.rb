@@ -19,8 +19,8 @@ if ENV['COVERAGE'] == 'true'
   require 'simplecov-cobertura'
 
   SimpleCov.start do
-    add_filter '/spec/'
-    add_group 'Empire', 'app/'
+    skip '/spec/'
+    group 'Empire', 'app/'
     formatter SimpleCov::Formatter::CoberturaFormatter
   end
 end

@@ -8,6 +8,7 @@ module Api
         # seller JWT cannot authenticate here; a secret key needs the explicit
         # extension scope. Row queries are always bound to current_store.
         class BaseController < Spree::Api::V3::Admin::BaseController
+          include ::Empire::Pagination
         end
       end
     end

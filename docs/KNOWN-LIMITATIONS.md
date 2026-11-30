@@ -20,7 +20,7 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 
 ## Implemented but not production-proven
 
-- COD, RFQ/quotes, payout review, seller application, geography seed: implemented and covered by specs/E2E in CI, but not exercised against real delivery, real banks, or real sellers.
+- COD, RFQ/quotes, payout review, seller application, geography seed: implemented and covered by specs/E2E in CI, but not exercised against real delivery, real banks, or real sellers. New pagination request specs cover collection metadata, boundaries, seller isolation and query counts; consider them unverified until the current PR's backend CI passes.
 - Marketplace/B2B rely on native Spree behaviour; operators must configure commission rates, shipping zones/rates, catalogs and price lists for their business.
 
 ## Frontend / dashboards
