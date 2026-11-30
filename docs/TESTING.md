@@ -25,7 +25,7 @@ Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**.
 
 Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), and `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), plus Spree's agent-tools contract spec. The pagination specs are added but remain unverified until the backend CI job passes.
 
-Empire collection endpoints use the Store API v3 pagination envelope (`data` plus `meta` fields `page`, `limit`, `count`, `pages`, `from`, `to`, `in`, `previous`, and `next`). Default `limit` is 25 and the maximum is 100; this contract is listed in `docs/api/api-contract.json` and checked by the static audit.
+Empire collection endpoints use the Store API v3 pagination envelope (`data` plus `meta` fields `page`, `limit`, `count`, `pages`, `from`, `to`, `in`, `previous`, and `next`). Default `limit` is 25 and the maximum is 100; this contract is listed in `docs/api/api-contract.json` and checked by the static audit. The lockfile also pins `websocket-driver` 0.9.1 and `websocket-extensions` 0.3.0 to address GHSA-pf93-24xc-xgxc.
 
 Run locally through the supported Spree CLI: `npx spree rspec` (or `npx spree rspec spec/requests/empire/api_quality_spec.rb` for the pagination contract specs).
 
