@@ -9,7 +9,10 @@ module Api
           before_action :require_current_user!, only: %i[approve reject]
 
           def index
-            render json: { data: scoped_requests.order(created_at: :desc).map { |request| serialize(request) } }
+            scope = scoped_requests.includes(:seller, :payout, :reviewed_by).order(created_at: :desc)
+            requests, meta = paginate_collection(scope)
+
+            render json: { data: requests.map { |request| ::Empire::PayoutRequestSerializer.call(request, admin: true) }, meta: meta }
           end
 
           def approve
@@ -31,17 +34,12 @@ module Api
             result = ::Empire::ReviewPayoutRequest.call(request: request, reviewer: current_user,
                                                         approve: approve, reason: params[:reason])
             if result.success?
-              render json: serialize(result.request)
+              render json: ::Empire::PayoutRequestSerializer.call(result.request, admin: true)
             else
               render_error(code: 'payout_review_failed', message: result.error, status: :unprocessable_content)
             end
           end
 
-          def serialize(request)
-            { id: request.id, seller_id: request.seller.prefixed_id, status: request.status,
-              currency: request.currency, payout_id: request.payout&.prefixed_id,
-              reviewed_by_id: request.reviewed_by&.prefixed_id, reviewed_at: request.reviewed_at }
-          end
         end
       end
     end

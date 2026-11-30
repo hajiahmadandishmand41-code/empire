@@ -84,6 +84,13 @@ for (const [api, method, operationPath] of contract.core) {
   if (!specs[api].paths[operationPath]?.[method]) fail(`API contract absent from exact Spree ${contract.spree_version} OpenAPI: ${method.toUpperCase()} ${operationPath}`);
 }
 if (read('docs/api/spree-6.0.4/SOURCE-COMMIT.txt').trim() !== contract.source_commit) fail('API source commit mismatch');
+const pagination = contract.empire_pagination;
+const empireGetOperations = new Set(contract.empire.filter(([method]) => method === 'get').map(([, operationPath]) => operationPath));
+if (!pagination || pagination.default_limit !== 25 || pagination.max_limit !== 100) fail('Empire pagination defaults/max limit must match the documented contract');
+if (JSON.stringify(pagination.meta_fields) !== JSON.stringify(['page', 'limit', 'count', 'pages', 'from', 'to', 'in', 'previous', 'next'])) fail('Empire pagination metadata fields must mirror Store API v3');
+for (const [method, operationPath] of pagination.operations || []) {
+  if (method !== 'get' || !empireGetOperations.has(operationPath)) fail(`Empire pagination contract references an unregistered GET operation: ${method} ${operationPath}`);
+}
 const lock = read('server/Gemfile.lock');
 const dependencies = lock.split(/^DEPENDENCIES$/m)[1]?.split(/^[A-Z][A-Z ]+$/m)[0] || '';
 for (const gem of ['spree', 'spree_core', 'spree_api']) if (!new RegExp(`    ${gem} \\(6\\.0\\.4\\)`).test(lock)) fail(`${gem} is not locked to 6.0.4`);

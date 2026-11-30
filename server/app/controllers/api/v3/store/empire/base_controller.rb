@@ -8,6 +8,8 @@ module Api
         # publishable key selects the store, and a store-audience JWT selects
         # the customer. There is no session/cookie or legacy Spree::User path.
         class BaseController < Spree::Api::V3::Store::BaseController
+          include ::Empire::Pagination
+
           before_action :require_authentication!
 
           private

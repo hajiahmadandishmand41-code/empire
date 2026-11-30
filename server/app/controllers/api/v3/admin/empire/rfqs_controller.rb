@@ -8,10 +8,10 @@ module Api
           scoped_resource :rfqs
 
           def index
-            render json: { data: ::Empire::Rfq.where(store: current_store).order(created_at: :desc).map do |rfq|
-              { id: rfq.id, title: rfq.title, customer_id: rfq.customer.prefixed_id,
-                company_id: rfq.company&.prefixed_id, status: rfq.status, currency: rfq.currency }
-            end }
+            scope = ::Empire::Rfq.where(store: current_store).includes(:customer, :company).order(created_at: :desc)
+            rfqs, meta = paginate_collection(scope)
+
+            render json: { data: rfqs.map { |rfq| ::Empire::RfqSerializer.call(rfq, admin_summary: true) }, meta: meta }
           end
         end
       end

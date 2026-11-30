@@ -5,10 +5,15 @@ module Api
     module Seller
       module Empire
         class PayoutRequestsController < Spree::Api::V3::Seller::BaseController
+          include ::Empire::Pagination
+
           scoped_resource :payout_requests
 
           def index
-            render json: { data: ::Empire::PayoutRequest.where(seller: current_seller).order(created_at: :desc).map { |request| serialize(request) } }
+            scope = ::Empire::PayoutRequest.where(seller: current_seller).includes(:seller, :payout, :reviewed_by).order(created_at: :desc)
+            requests, meta = paginate_collection(scope)
+
+            render json: { data: requests.map { |request| ::Empire::PayoutRequestSerializer.call(request) }, meta: meta }
           end
 
           def create
@@ -19,17 +24,11 @@ module Api
 
             request = ::Empire::PayoutRequest.create!(seller: current_seller, currency: current_store.default_currency,
                                                       note: params[:note].to_s.presence)
-            render json: serialize(request), status: :created
+            render json: ::Empire::PayoutRequestSerializer.call(request), status: :created
           rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
             render_error(code: 'payout_request_invalid', message: I18n.t('empire.payout_request_invalid'), status: :unprocessable_content)
           end
 
-          private
-
-          def serialize(request)
-            { id: request.id, status: request.status, currency: request.currency, note: request.note,
-              payout_id: request.payout&.prefixed_id, created_at: request.created_at }
-          end
         end
       end
     end
