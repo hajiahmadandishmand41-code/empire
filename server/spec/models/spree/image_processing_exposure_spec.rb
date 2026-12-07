@@ -31,7 +31,7 @@ RSpec.describe 'Image processing exposure', type: :model do
       builder = ImageProcessing::Vips.new({})
 
       expect(builder).to respond_to(:branch)
-      expect { builder.public_send(:no_such_operation_abcdef) }.to raise_error(StandardError)
+      expect { builder.totally_arbitrary_operation_abcdef }.to raise_error(StandardError)
     end
   end
 
@@ -60,8 +60,9 @@ RSpec.describe 'Image processing exposure', type: :model do
       # Spree hands over this one constant and never calls `loader` at all, so
       # there is no request-derived name on that path.
       expect(Spree::Media::WEBP_SAVER_OPTIONS).to be_frozen
-      expect(Spree::Media::WEBP_SAVER_OPTIONS.keys)
-        .to contain_exactly(:strip, :quality, :lossless, :alpha_q, :reduction_effort, :smart_subsample)
+      expect(Spree::Media::WEBP_SAVER_OPTIONS.keys).to contain_exactly(
+        :strip, :quality, :lossless, :alpha_q, :reduction_effort, :smart_subsample
+      )
     end
 
     it 'refuses an undeclared variant name rather than treating it as an operation' do
@@ -70,8 +71,9 @@ RSpec.describe 'Image processing exposure', type: :model do
       # `resize_to_limit` or any other operation in as a "size".
       attachment = build(:media).attachment
       %w[saver resize_to_limit loader convert branch operation].each do |name|
-        expect { attachment.send(:transformations_by_name, name.to_sym) }
-          .to raise_error(ArgumentError, /Cannot find variant/), "variant #{name.inspect} was accepted"
+        expect { attachment.send(:transformations_by_name, name.to_sym) }.to raise_error(
+          ArgumentError, /Cannot find variant/, "variant #{name.inspect} was accepted"
+        )
       end
     end
   end
