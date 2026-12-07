@@ -47,7 +47,36 @@ jobs:
           bash scripts/wait-for-http.sh http://127.0.0.1:3001/ 180
           bash scripts/ci-run.sh node scripts/verify-runtime.mjs
       - name: Development image runs the patched Ruby
-        run: docker compose -f docker-compose.dev.yml exec -T web bin/rails runner 'raise "development image runs Ruby #{RUBY_VERSION}, which is below the CVE-2026-132825 fix (4.0.10)" if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("4.0.10"); puts "development image runtime OK (Ruby #{RUBY_VERSION})"'
+        # `docker compose exec` exits with the command's status, so an unmarshal
+        # error, a stopped container and a genuine version mismatch must not all
+        # read "exit 2" in the log. Capture stdout/stderr and the status, echo
+        # everything into the job summary, and fail with a specific reason.
+        run: |
+          set +e
+          output="$(docker compose -f docker-compose.dev.yml exec -T web bin/rails runner 'puts "EMPIRERUBY=#{RUBY_VERSION}"' 2>&1)"
+          status=$?
+          {
+            echo "### Development image Ruby check (exit $status)"
+            echo '```'
+            echo "$output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Ruby check could not run::docker compose exec exited $status (see job summary); the container is running or the check is broken"
+            exit "$status"
+          fi
+          version="$(printf '%s\n' "$output" | sed -n 's/^EMPIRERUBY=//p' | tail -1)"
+          if [ -z "$version" ]; then
+            echo "::error title=Ruby version missing::the runner printed no EMPIRERUBY marker (see job summary)"
+            exit 1
+          fi
+          echo "development image Ruby: $version"
+          # 4.0.10 is the first release with the CVE-2026-132825 fix; compare the
+          # numeric fields so 4.0.10 does not sort below 4.0.9.
+          if ! ruby -e 'v = ARGV[0].split(".").map(&:to_i); abort unless (v <=> [4,0,10]) >= 0' "$version"; then
+            echo "::error title=Vulnerable Ruby in the development image::$version is below the CVE-2026-132825 fix (4.0.10)"
+            exit 1
+          fi
       - name: Install Playwright browser
         run: bash scripts/ci-run.sh npx --prefix storefront playwright install --with-deps chromium
       - name: Real browser tests (no Backend means failure)
