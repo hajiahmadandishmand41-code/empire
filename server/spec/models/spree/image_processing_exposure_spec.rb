@@ -68,13 +68,16 @@ RSpec.describe 'Image processing exposure', type: :model do
     end
 
     it 'refuses an undeclared variant name rather than treating it as an operation' do
-      # Active Storage resolves a symbol through the declared named variants and
-      # raises for anything else, so a client cannot smuggle `saver`,
-      # `resize_to_limit` or any other operation in as a "size".
-      attachment = build(:media).attachment
+      # `source.variant(variant_name)` is the exact call Spree makes in its media
+      # serializers and image helpers. Active Storage resolves a symbol through
+      # the declared named variants and raises for anything else, so a client
+      # cannot smuggle `saver`, `resize_to_limit` or any other operation in as a
+      # "size". Persisted, because an unsaved record has no attachment row to
+      # resolve against and the delegating proxy would answer nil.
+      media = create(:media)
       %w[saver resize_to_limit loader convert branch operation].each do |name|
         expect do
-          attachment.send(:transformations_by_name, name.to_sym)
+          media.attachment.variant(name.to_sym)
         end.to raise_error(ArgumentError, /Cannot find variant/), "variant #{name.inspect} was accepted"
       end
     end
