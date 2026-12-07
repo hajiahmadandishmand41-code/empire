@@ -25,6 +25,28 @@ Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**.
 
 Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), and `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), plus Spree's agent-tools contract spec. The pagination specs are added but remain unverified until the backend CI job passes.
 
+### Ruby 4.0.10 security patch — evidence (@ `921fa26`)
+
+The runtime upgrade is verified by CI, not by assertion. Permalinks (they survive force-pushes and later branches):
+
+| Check | Status | Evidence |
+|---|---|---|
+| Ruby interpreter is 4.0.10 in the backend job | **PASS** | [Backend CI run 47852675122](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47852675122), step *Enforce the patched Ruby runtime* — fails the job unless `RUBY_VERSION` equals `server/.ruby-version` **and** is `>= 4.0.10` |
+| Frozen install / `bundle check` | **PASS** | same run, *Locked dependency check* |
+| migrations, migration status, schema drift | **PASS** | same run, steps 8–10 (no schema change) |
+| seed + idempotence | **PASS** | same run, steps 11–12 |
+| runtime boot proof (Spree 6.0.4) | **PASS** | same run, step 14 — emits `spree_pinned` |
+| RSpec | **PASS** | same run, step 15 |
+| RuboCop | **PASS** | same run, step 7 |
+| Brakeman — no Ruby2Shell / CVE-2026-132825 | **PASS** | Backend CI run 47852675122, step 18 (Brakeman 8.1.1, the release that adds the check) |
+| bundle-audit | **FAIL (expected, upstream-blocked)** | same run, step 19 — the only two findings are `image_processing` GHSA-v99p-m5vm-fqqc / GHSA-jm85-wxjw-3vv5; see `docs/SECURITY.md`. Down from 7 advisories on the base commit. |
+| storefront lint / typecheck / build, dashboards | **PASS** | [Frontend CI run 47854685464](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47854685464) |
+| Docker dev stack + Playwright E2E | **PASS** | [E2E CI run 47854685505](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47854685505) job `browser` |
+| dev image runs Ruby >= 4.0.10 | **PASS** | same run, job `browser`, step *Development image runs the patched Ruby* |
+| production image build + smoke (Ruby >= 4.0.10, Spree 6.0.4, COD, 34 provinces, no demo leak) | **PASS** | same run, job `production-image`, steps 4–5 |
+
+Because job logs and artifacts are not downloadable from the agent sandbox, the version claims are proven *inside* CI instead of by reading a log: a backend step fails unless `RUBY_VERSION` equals `server/.ruby-version` and is `>= 4.0.10`, and both Docker jobs assert the same from inside the running containers.
+
 Empire collection endpoints use the Store API v3 pagination envelope (`data` plus `meta` fields `page`, `limit`, `count`, `pages`, `from`, `to`, `in`, `previous`, and `next`). Default `limit` is 25 and the maximum is 100; this contract is listed in `docs/api/api-contract.json` and checked by the static audit. The lockfile also pins `websocket-driver` 0.9.1 and `websocket-extensions` 0.3.0 to address GHSA-pf93-24xc-xgxc.
 
 Run locally through the supported Spree CLI: `npx spree rspec` (or `npx spree rspec spec/requests/empire/api_quality_spec.rb` for the pagination contract specs).
