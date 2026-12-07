@@ -23,8 +23,9 @@ RSpec.describe 'Active Storage representation URLs', type: :request do
     # The redirect controller processes on demand and redirects to the service
     # URL; a 302 means libvips actually produced the derivative.
     expect(response).to have_http_status(:redirect)
-    expect(ActiveStorage::Variation.wrap(variation_key).transformations)
-      .to eq(format: 'webp', resize_to_fill: [80, 80])
+    expect(ActiveStorage::Variation.wrap(variation_key).transformations).to eq(
+      format: 'webp', resize_to_fill: [80, 80]
+    )
   end
 
   it 'refuses a variation key the app did not sign' do
@@ -33,9 +34,8 @@ RSpec.describe 'Active Storage representation URLs', type: :request do
     # A key sealed with a different secret: the shape an attacker needs to run
     # operations or options of their choosing. It must be rejected before any
     # processing happens.
-    forged = ActiveSupport::MessageVerifier.new(SecureRandom.hex(64))
-                                         .generate({ resize_to_fill: [1, 1], saver: { quality: 1 } },
-                                                   purpose: :variation)
+    verifier = ActiveSupport::MessageVerifier.new(SecureRandom.hex(64))
+    forged = verifier.generate({ resize_to_fill: [1, 1], saver: { quality: 1 } }, purpose: :variation)
 
     get "/rails/active_storage/representations/redirect/#{blob.signed_id}/#{forged}/x.webp"
     expect(response).to have_http_status(:not_found)
