@@ -47,7 +47,7 @@ The runtime upgrade is verified by CI, not by assertion. Permalinks (they surviv
 
 Because job logs and artifacts are not downloadable from the agent sandbox, the version claims are proven *inside* CI instead of by reading a log: a backend step fails unless `RUBY_VERSION` equals `server/.ruby-version` and is `>= 4.0.10`, and both Docker jobs assert the same from inside the running containers.
 
-Empire collection endpoints use the Store API v3 pagination envelope (`data` plus `meta` fields `page`, `limit`, `count`, `pages`, `from`, `to`, `in`, `previous`, and `next`). Default `limit` is 25 and the maximum is 100; this contract is listed in `docs/api/api-contract.json` and checked by the static audit. The lockfile also pins `websocket-driver` 0.9.1 and `websocket-extensions` 0.3.0 to address GHSA-pf93-24xc-xgxc.
+Empire collection endpoints use the Store API v3 pagination envelope (`data` plus `meta` fields `page`, `limit`, `count`, `pages`, `from`, `to`, `in`, `previous`, and `next`). Default `limit` is 25 and the maximum is 100; this contract is listed in `docs/api/api-contract.json` and checked by the static audit. The lockfile also pins `websocket-driver` 0.9.2 and `websocket-extensions` 0.3.0 to address GHSA-pf93-24xc-xgxc. Other pinned versions this document refers to: `brakeman` 8.1.1, `rack` 3.2.9, Ruby 4.0.10.
 
 Run locally through the supported Spree CLI: `npx spree rspec` (or `npx spree rspec spec/requests/empire/api_quality_spec.rb` for the pagination contract specs).
 

@@ -52,21 +52,57 @@
 
 `4.0.9` was vulnerable to CVE-2026-132825 / GHSA-34m4-m9fh-gqp5 and six sibling Regexp/String flaws (heap and integer overflows, double free, out-of-bounds reads; some are RCE-capable per the [Ruby advisory](https://www.ruby-lang.org/en/news/2026/11/18/multiple-vulnerabilities-in-regexp-and-string/)). The runtime is now `4.0.10` in development, CI and production, and the `ruby:4.0.10-slim` base image is the single source for both Docker targets.
 
-### Accepted risk: `image_processing` 1.14.0 (upstream-blocked)
+### OPEN — UPSTREAM BLOCKER — CEO DECISION REQUIRED: `image_processing` 1.14.0
 
-`bundle-audit` reports two **critical** advisories against `image_processing` 1.14.0:
+`bundle-audit` reports two **critical** advisories against `image_processing` 1.14.0. They are still open. Nothing in this repository suppresses them, and no change here can close them without leaving Spree's dependency range. **This is not an accepted risk** — risk acceptance is the CEO's decision, and this document records the open state, the evidence, and the options and limits for that decision.
 
-| Advisory | Fixed in | What it needs to be exploited |
+| Advisory | Severity | Fixed in | Precondition |
+|---|---|---|---|
+| GHSA-v99p-m5vm-fqqc — command execution through MiniMagick loader/saver option names | Critical (CVSS 9.8) | `>= 2.0.1` | attacker-chosen loader/saver option **names** reaching `#loader`/`#saver` **on MiniMagick**. The advisory states `ImageProcessing::Vips` is not affected. |
+| GHSA-jm85-wxjw-3vv5 — code execution through `#apply` operation dispatch | Critical (CVSS 9.8) | `>= 2.0.3` | attacker-chosen operation **names** reaching `#apply`. Affects **Vips and MiniMagick alike**, so the processor choice alone does not cover this one. |
+
+#### Why it cannot be fixed here
+
+- `spree_core 6.0.4` declares `image_processing ~> 1.2`. So do 6.0.5, 6.0.6 and 6.0.7 (6.0.7 is the newest at the time of writing). The first patched release is `2.0.1`/`2.0.3`, so no version satisfies both Spree's range and the advisory. A lockfile edit to 2.x makes the graph unresolvable and fails `bundle check`, so it is not done.
+- Repository limits for this phase: Spree stays at exactly `6.0.4`, Spree's gems are not forked or patched in-tree, and Rails is not upgraded. Under those limits the dependency cannot move.
+- `bundler-audit` is **not** silenced: there is no ignore file, no `--ignore` flag, and no suppression in CI. The job fails visibly on exactly these two findings.
+
+#### What was actually traced (not assumed)
+
+The whole analysis rests on one question: can a client choose an operation name, or a loader/saver option name, that reaches `ImageProcessing::Builder`? Both advisories need that precondition. Every path that reaches the gem was traced from HTTP input to the processing call:
+
+| Path | Where | Input | Verdict |
+|---|---|---|---|
+| Media sizes returned by the Store/Admin/Seller API | `spree/api/app/serializers/spree/api/v3/media_serializer.rb:96`, `.../admin/media_serializer.rb:48` → `source.variant(variant_name)` | `variant_name` comes from `Spree::Config.product_image_variant_sizes` and the literal `:embed`, never from params | not reachable |
+| Rich-text image helper | `spree/core/app/helpers/spree/images_helper.rb:12/25/29` | symbol from the view, or a width/height the view passes; not a request value | not reachable |
+| Google data feed | `spree/core/app/presenters/spree/data_feeds/google_presenter.rb:119` | literal `:xlarge` | not reachable |
+| File upload | `POST /api/v3/admin/files` → `Spree::FileUpload` | filename, content type, byte size, checksum, visibility, file only. Marcel sniffs the bytes and content types are allowlisted; no processing field exists | not reachable |
+| Media writes | `MediaRequestSchema` | `alt`, `position`, `media_type`, `external_video_url`, `poster_signed_id`, `focal_point_x`, `focal_point_y` | not reachable |
+| Representation URLs | `/rails/active_storage/representations/:signed_blob_id/:variation_key` | `variation_key` is verified by `ActiveStorage.verifier` with `purpose: :variation`; a key this app did not sign raises `InvalidSignature` and the controller answers `404` | not reachable |
+| Empire host code | `server/app`, `server/config/routes.rb` | no media controller, no route, and no permitted-attribute override exists | not reachable |
+
+Two facts the evidence adds:
+
+- The resolved processor is **libvips**. `config/application.rb` calls `config.load_defaults 8.1`; Rails' 7.0 defaults set `active_storage.variant_processor = :vips`, and `ActiveStorage::Transformers::Vips` is the transformer that reaches `#apply`. That closes GHSA-v99p entirely on this deployment, whose loader/saver path is MiniMagick-only. It closes GHSA-jm85 only through the "no client-chosen operation names" argument above, because `#apply` dispatch is processor-independent.
+- Active Storage removes `:format` before handing transformations to the transformer, and every remaining key/value Spree declares is a literal or a configured integer (`format: "webp"`, `resize_to_fill: [w, h]` from `Spree::Config`, `saver: Spree::Media::WEBP_SAVER_OPTIONS`, a frozen constant).
+
+`server/spec/models/spree/image_processing_exposure_spec.rb` asserts each of these links, including a real derivative generated through a signed representation URL and a `404` for a forged one. If Spree or this app ever exposes a transformation name or option to a client, that spec fails rather than the analysis going stale.
+
+#### Limits of this conclusion
+
+- It holds for **this** application's routes and for Spree 6.0.4's media API. Any future host-app code that calls `variant`, `#apply`, `#loader` or `#saver` with request data re-opens it immediately.
+- It is a reasoned source trace plus automated assertions, not a penetration test. No external security review has been performed on the media pipeline.
+- Availability is unaffected, but integrity of image rendering depends on libvips' decoders. Rails disables libvips' unfuzzed loaders and savers at boot (`Vips.block_untrusted(true)`, `server` has libvips in both the dev and production images), which is a separate control from these two advisories.
+- If a future Spree release widens the range, upgrading is the only fix; there is no host-app mitigation that removes the code from the process.
+
+#### Options for the CEO
+
+| Option | Effect | Limit |
 |---|---|---|
-| GHSA-v99p-m5vm-fqqc — command execution through MiniMagick loader/saver option names | `>= 2.0.1` | user-controlled loader/saver option names with the MiniMagick backend |
-| GHSA-jm85-wxjw-3vv5 — code execution through `#apply` operation dispatch | `>= 2.0.3` | user-controlled operation names passed to `ImageProcessing#apply` |
-
-Why this cannot be fixed in this repository:
-
-- `spree_core 6.0.4` declares `image_processing ~> 1.2`, and so does every Spree release through `6.0.7` (the newest at the time of writing). The first patched release of `image_processing` is `2.0.1`/`2.0.3`, so no version satisfies both Spree's requirement and the advisory. Only Spree `main` (unreleased) moves to `~> 2.2`. A lockfile edit to 2.x makes `bundle install` unresolvable and fails CI, so it is not done.
-- The app itself never passes user input to `image_processing` operation names or loader/saver options. Image work happens only inside Rails Active Storage image variants with transformation names and arguments that Spree/Active Storage build from fixed, server-side code (for example `config/initializers/vips.rb` and Spree's `ImagesHelper`). That is the precondition both advisories need.
-- Residual risk is accepted **until the Spree gemspec allows 2.x**, at which point this entry must be removed and the version upgraded. The upgrade must keep `ruby-vips` declared explicitly, because `image_processing` 2.x no longer depends on it while Rails 8.1's Vips transformer still requires `vips` to be loaded.
-- `bundler-audit` is **not** silenced: there is no ignore file, no `--ignore` flag, and no suppression in CI. This is a recorded, reviewed failure with a tracked upstream blocker.
+| Hold at Spree `6.0.4` + `image_processing` 1.14.0, keep the audit failure visible (current state) | No unresolvable graph; exposure rests on the trace above | Two Criticals stay in the SBOM and the audit stays red |
+| Upgrade when Spree widens `image_processing` to `~> 2.2` | Closes both advisories outright | Not available in any released Spree yet; the upgrade must keep `ruby-vips` declared explicitly, because `image_processing` 2.x no longer depends on it while Rails 8.1's Vips transformer still requires `vips` |
+| Add a host-app guard around image processing | None available at this layer | The vulnerable code is inside the gem's own dispatch; only Spree's range or a gem bump removes it |
+| Fork/patch `spree_core` in-tree | Would close it locally | Forbidden by repository policy, and it would drift from upstream |
 
 ## Secrets in CI
 
