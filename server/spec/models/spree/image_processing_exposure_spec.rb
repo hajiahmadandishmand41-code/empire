@@ -101,9 +101,10 @@ RSpec.describe 'Image processing exposure', type: :model do
       # controller resolves it. `attachment`, `signed_id` and `url` are
       # transport the controller adds on top; none of them names an operation.
       schema = Spree::Api::V3::MediaRequestSchema.definition
-      passed = schema.permit_list(:create).flat_map { |entry|
+      permit_list = schema.permit_list(:create)
+      passed = permit_list.flat_map do |entry|
         entry.is_a?(Hash) ? entry.keys : [entry]
-      }.map(&:to_s)
+      end.map(&:to_s)
 
       expect(passed).to contain_exactly('alt', 'position', 'media_type', 'external_video_url',
                                         'poster_signed_id', 'focal_point_x', 'focal_point_y')
