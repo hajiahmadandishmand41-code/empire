@@ -121,9 +121,16 @@ jobs:
         run: bash ../scripts/ci-run.sh bin/rails db:seed
       - name: Verify seed idempotence
         run: bash ../scripts/ci-run.sh bin/rails db:seed
+      - name: Enforce the patched Ruby runtime
+        # The Ruby2Shell fix (CVE-2026-132825) landed in 4.0.10. A floating
+        # `ruby-version:` input or a cache could silently hand this job 4.0.9
+        # again, and Brakeman only proves it by scanning the version the job
+        # actually runs, so assert it here before any other proof is trusted.
+        run: |
+          bash ../scripts/ci-run.sh ruby -e 'expected = File.read(File.expand_path("server/.ruby-version", Dir.pwd + "/..")).strip; actual = RUBY_VERSION; abort "Ruby #{actual} does not match .ruby-version #{expected}: the vulnerability patch is not in effect" unless actual == expected; abort "Ruby #{actual} is below the CVE-2026-132825 fix (4.0.10)" if Gem::Version.new(actual) < Gem::Version.new("4.0.10"); puts "Ruby #{actual} matches .ruby-version and includes the CVE-2026-132825 fix"'
       - name: Runtime boot and Empire extension proof
         run: |
-          bash ../scripts/ci-run.sh bin/rails runner 'puts({ruby: RUBY_VERSION, rails: Rails.version, spree: Spree.version, database: ActiveRecord::Base.connection.select_value("SELECT current_database()"), provinces: Empire::Province.count, cod: Empire::CashOnDelivery.count, routes: Rails.application.routes.routes.size}.to_json)'
+          bash ../scripts/ci-run.sh bin/rails runner 'version = {ruby: RUBY_VERSION, rails: Rails.version, spree: Spree.version}; puts(version.merge(spree_pinned: version[:spree] == "6.0.4", database: ActiveRecord::Base.connection.select_value("SELECT current_database()"), provinces: Empire::Province.count, cod: Empire::CashOnDelivery.count, routes: Rails.application.routes.routes.size).to_json)'
       - name: RSpec
         env:
           COVERAGE: 'true'
