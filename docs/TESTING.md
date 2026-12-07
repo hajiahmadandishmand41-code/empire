@@ -25,9 +25,9 @@ Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**.
 
 Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), `spec/models/spree/image_processing_exposure_spec.rb` and `spec/requests/active_storage_representations_spec.rb` (the image-processing exposure analysis described in `docs/SECURITY.md`), plus Spree's agent-tools contract spec. The whole suite is green in the run cited above.
 
-### Ruby 4.0.10 security patch and image-processing audit — evidence (@ `a69f7b5`)
+### Ruby 4.0.10 security patch and image-processing audit — evidence
 
-Every row below was re-run at the current PR head `a69f7b5`, so the table describes one commit rather than a mixture of runs. Permalinks:
+Every row below was re-run at commit `a69f7b5`, so the table describes one tree rather than a mixture of runs. That is the last commit in which the application code and specs changed; `e4e2bbc` and later only edit this document, so no code is newer than the runs cited. Permalinks:
 
 | Check | Status | Evidence |
 |---|---|---|
