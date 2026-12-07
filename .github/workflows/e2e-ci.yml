@@ -46,6 +46,8 @@ jobs:
           bash scripts/wait-for-http.sh http://127.0.0.1:3000/up 300
           bash scripts/wait-for-http.sh http://127.0.0.1:3001/ 180
           bash scripts/ci-run.sh node scripts/verify-runtime.mjs
+      - name: Development image runs the patched Ruby
+        run: docker compose -f docker-compose.dev.yml exec -T web bin/rails runner 'raise "development image runs Ruby #{RUBY_VERSION}, which is below the CVE-2026-132825 fix (4.0.10)" if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("4.0.10"); puts "development image runtime OK (Ruby #{RUBY_VERSION})"'
       - name: Install Playwright browser
         run: bash scripts/ci-run.sh npx --prefix storefront playwright install --with-deps chromium
       - name: Real browser tests (no Backend means failure)
@@ -94,7 +96,7 @@ jobs:
           bash scripts/wait-for-http.sh http://127.0.0.1:3000/up 300
           bash scripts/wait-for-http.sh http://127.0.0.1:3001/ 180
           bash scripts/ci-run.sh node scripts/verify-runtime.mjs --production
-          docker compose -f docker-compose.yml exec -T web bin/rails runner 'raise "missing COD" unless Empire::CashOnDelivery.exists?; raise "missing geography" unless Empire::Province.count == 34; raise "demo leaked" if Spree::Customer.exists?(email: "demo.buyer@empire.test"); puts "production image runtime OK"'
+          docker compose -f docker-compose.yml exec -T web bin/rails runner 'raise "missing COD" unless Empire::CashOnDelivery.exists?; raise "missing geography" unless Empire::Province.count == 34; raise "demo leaked" if Spree::Customer.exists?(email: "demo.buyer@empire.test"); raise "production image runs Ruby #{RUBY_VERSION}, which is below the CVE-2026-132825 fix (4.0.10)" if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("4.0.10"); raise "production image Spree #{Spree.version} is not 6.0.4" unless Spree.version == "6.0.4"; puts "production image runtime OK (Ruby #{RUBY_VERSION}, Spree #{Spree.version})"'
       - name: Collect container logs
         if: always()
         run: |
