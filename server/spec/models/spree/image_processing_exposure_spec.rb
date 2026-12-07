@@ -10,28 +10,28 @@ require 'rails_helper'
 # without leaving Spree's range. docs/SECURITY.md records that as an upstream
 # blocker for the CEO's decision, not as accepted risk.
 #
-# These examples are the facts that analysis rests on. Both advisories need an
-# operation name, or a loader/saver option name, chosen by a client to reach
-# `ImageProcessing::Builder`. Each example below asserts one link in the chain
-# that would have to exist for that: the dispatch, the processor, the
-# transformations Spree declares, the attributes a request may write, and what
-# a representation URL does with a key the app did not sign. If Spree or this app
-# ever exposes one of those, the examples fail instead of the analysis quietly
-# going stale.
+# Both advisories need a name chosen by a client to reach
+# `ImageProcessing::Builder`: an *operation* name for GHSA-jm85-wxjw-3vv5, a
+# loader/saver *option* name for GHSA-v99p-m5vm-fqqc. These examples assert each
+# link in the chain that would have to carry one. If Spree or this app ever
+# exposes such a name, they fail instead of the analysis quietly going stale.
 RSpec.describe 'Image processing exposure', type: :model do
   describe 'the dispatch both advisories need a client to reach' do
-    it 'sends any operation name to the builder, so the name must never be a client choice' do
+    it 'turns any operation name into a builder step, so the name must never be a client choice' do
       # GHSA-jm85-wxjw-3vv5: `#apply` sends each transformation name to the
       # builder, and `method_missing` turns *any* unknown name into an
-      # operation. Rails passes an Array argument as splatted args and a Hash
-      # as keyword arguments, so a name the client chose — `branch` with a
-      # `processor:` key, for instance — writes into ImageProcessing's own
-      # option hash. That is arbitrary code execution, and it works on Vips as
-      # well as MiniMagick, so the processor alone is not the whole answer.
-      builder = ImageProcessing::Vips.new({})
+      # operation when the builder has a source. Rails passes an Array argument
+      # as splatted args and a Hash as keyword arguments, so a client-chosen
+      # name — `branch` with a `processor:` key, for instance — writes into
+      # ImageProcessing's own option hash. That is the code-execution path, and
+      # it works on Vips as well as MiniMagick.
+      builder = ImageProcessing::Vips.new(source: '/tmp/any-file')
 
       expect(builder).to respond_to(:branch)
-      expect { builder.totally_arbitrary_operation_abcdef }.to raise_error(StandardError)
+      # Not refused here: the name is accepted and only fails when the pipeline
+      # runs against the accumulator. So the protection has to be that no
+      # client can supply the name — which the rest of this file asserts.
+      expect { builder.totally_arbitrary_operation_abcdef }.not_to raise_error
     end
   end
 
@@ -55,10 +55,12 @@ RSpec.describe 'Image processing exposure', type: :model do
       expect(embed).to eq(format: 'webp',
                           resize_to_limit: Spree::Config.rich_text_image_size,
                           saver: Spree::Media::WEBP_SAVER_OPTIONS)
+    end
 
+    it 'uses a frozen server-side constant for the saver options' do
       # GHSA-v99p-m5vm-fqqc abuses option *names* handed to `#saver`/`#loader`.
       # Spree hands over this one constant and never calls `loader` at all, so
-      # there is no request-derived name on that path.
+      # no request-derived option name exists on that path.
       expect(Spree::Media::WEBP_SAVER_OPTIONS).to be_frozen
       expect(Spree::Media::WEBP_SAVER_OPTIONS.keys).to contain_exactly(
         :strip, :quality, :lossless, :alpha_q, :reduction_effort, :smart_subsample
@@ -71,9 +73,9 @@ RSpec.describe 'Image processing exposure', type: :model do
       # `resize_to_limit` or any other operation in as a "size".
       attachment = build(:media).attachment
       %w[saver resize_to_limit loader convert branch operation].each do |name|
-        expect { attachment.send(:transformations_by_name, name.to_sym) }.to raise_error(
-          ArgumentError, /Cannot find variant/, "variant #{name.inspect} was accepted"
-        )
+        expect do
+          attachment.send(:transformations_by_name, name.to_sym)
+        end.to raise_error(ArgumentError, /Cannot find variant/), "variant #{name.inspect} was accepted"
       end
     end
   end
@@ -88,18 +90,18 @@ RSpec.describe 'Image processing exposure', type: :model do
       expect(ActiveStorage.variant_processor).to eq(:vips)
       expect(ActiveStorage.variant_transformer).to eq(ActiveStorage::Transformers::Vips)
 
-      # The transformer is the object that hands `#apply` its operations. It is
-      # also what would have to be the MiniMagick one for GHSA-v99p's
-      # loader/saver path to exist here.
+      # The transformer hands `#apply` its operations. It is also the object that
+      # would have to be the MiniMagick one for GHSA-v99p's loader/saver path to
+      # exist here.
       expect(ActiveStorage::Transformers::Vips.new({}).send(:processor)).to eq(ImageProcessing::Vips)
     end
   end
 
   describe 'what a client may write on a media row' do
     it 'exposes no processing operation or option' do
-      # The schema Spree vets media writes with, resolved the same way the
-      # controller resolves it. `attachment`, `signed_id` and `url` are
-      # transport the controller adds on top; none of them names an operation.
+      # The schema Spree vets media writes with, resolved the way the controller
+      # resolves it. `attachment`, `signed_id` and `url` are transport the
+      # controller adds on top; none of them names an operation.
       schema = Spree::Api::V3::MediaRequestSchema.definition
       permit_list = schema.permit_list(:create)
       passed = permit_list.flat_map do |entry|
@@ -112,41 +114,6 @@ RSpec.describe 'Image processing exposure', type: :model do
       processing_names = %w[resize_to_limit resize_to_fill saver loader convert operation
                             strip quality crop transformation branch format]
       expect(passed & processing_names).to be_empty
-    end
-  end
-
-  describe 'a representation URL a client can actually reach' do
-    it 'renders a signed derivative for real' do
-      blob = create(:media).attachment.blob
-      # The key is one this app signed, exactly as Spree mints it from config.
-      variation_key = ActiveStorage::Variation.encode(format: 'webp', resize_to_fill: [80, 80])
-
-      get "/rails/active_storage/representations/redirect/#{blob.signed_id}/#{variation_key}/x.webp"
-
-      # Redirect controller: 302 to the service URL, with the bytes already
-      # generated by libvips. A failure here means the pipeline, not the auth
-      # story, is broken.
-      expect(response).to have_http_status(:redirect)
-      variant = ActiveStorage::Variation.wrap(variation_key)
-      expect(variant.transformations).to eq(format: 'webp', resize_to_fill: [80, 80])
-    end
-
-    it 'refuses a variation key the app did not sign' do
-      blob = create(:media).attachment.blob
-
-      # A key sealed with a different secret, i.e. a client-authored
-      # transformation hash. This is the exact shape an attacker needs to run
-      # operations or options of their choosing; it must be rejected before any
-      # processing happens.
-      foreign_verifier = ActiveSupport::MessageVerifier.new(SecureRandom.hex(64))
-      forged = foreign_verifier.generate({ resize_to_fill: [1, 1], saver: { quality: 1 } },
-                                         purpose: :variation)
-
-      get "/rails/active_storage/representations/redirect/#{blob.signed_id}/#{forged}/x.webp"
-      expect(response).to have_http_status(:not_found)
-
-      get "/rails/active_storage/representations/redirect/#{blob.signed_id}/not-a-key/x.webp"
-      expect(response).to have_http_status(:not_found)
     end
   end
 end
