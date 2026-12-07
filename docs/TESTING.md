@@ -23,27 +23,29 @@ Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**.
 6. `rubocop app spec` (offenses fail)
 7. `brakeman` (warnings fail) and `bundle-audit` (advisories fail)
 
-Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), and `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), plus Spree's agent-tools contract spec. The pagination specs are added but remain unverified until the backend CI job passes.
+Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), `spec/models/spree/image_processing_exposure_spec.rb` and `spec/requests/active_storage_representations_spec.rb` (the image-processing exposure analysis described in `docs/SECURITY.md`), plus Spree's agent-tools contract spec. The whole suite is green in the run cited above.
 
-### Ruby 4.0.10 security patch — evidence (@ `921fa26`)
+### Ruby 4.0.10 security patch and image-processing audit — evidence (@ `a69f7b5`)
 
-The runtime upgrade is verified by CI, not by assertion. Permalinks (they survive force-pushes and later branches):
+Every row below was re-run at the current PR head `a69f7b5`, so the table describes one commit rather than a mixture of runs. Permalinks:
 
 | Check | Status | Evidence |
 |---|---|---|
-| Ruby interpreter is 4.0.10 in the backend job | **PASS** | [Backend CI run 47852675122](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47852675122), step *Enforce the patched Ruby runtime* — fails the job unless `RUBY_VERSION` equals `server/.ruby-version` **and** is `>= 4.0.10` |
-| Frozen install / `bundle check` | **PASS** | same run, *Locked dependency check* |
+| Ruby interpreter is 4.0.10 in the backend job | **PASS** | [Backend CI run 47866880860](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47866880860), step 13 *Enforce the patched Ruby runtime* — fails the job unless `RUBY_VERSION` equals `server/.ruby-version` **and** is `>= 4.0.10` |
+| Frozen install / `bundle check` | **PASS** | same run, step 6 *Locked dependency check* |
+| RuboCop | **PASS** | same run, step 7 |
 | migrations, migration status, schema drift | **PASS** | same run, steps 8–10 (no schema change) |
 | seed + idempotence | **PASS** | same run, steps 11–12 |
 | runtime boot proof (Spree 6.0.4) | **PASS** | same run, step 14 — emits `spree_pinned` |
-| RSpec | **PASS** | same run, step 15 |
-| RuboCop | **PASS** | same run, step 7 |
-| Brakeman — no Ruby2Shell / CVE-2026-132825 | **PASS** | Backend CI run 47852675122, step 18 (Brakeman 8.1.1, the release that adds the check) |
-| bundle-audit | **FAIL (expected, upstream-blocked)** | same run, step 19 — the only two findings are `image_processing` GHSA-v99p-m5vm-fqqc / GHSA-jm85-wxjw-3vv5; see `docs/SECURITY.md`. Down from 7 advisories on the base commit. |
-| storefront lint / typecheck / build, dashboards | **PASS** | [Frontend CI run 47854685464](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47854685464) |
-| Docker dev stack + Playwright E2E | **PASS** | [E2E CI run 47854685505](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47854685505) job `browser` |
+| RSpec, whole suite | **PASS** | same run, step 15 — 47 examples, 0 failures, including the new image-processing exposure spec and the representation-URL request spec |
+| Brakeman — no Ruby2Shell / CVE-2026-132825 | **PASS** | same run, step 18 (Brakeman 8.1.1, the release that adds the check) |
+| bundle-audit | **FAIL (expected, upstream-blocked)** | same run, step 19 — advisory db `682e784`, 1431 advisories; the only two findings are `image_processing` 1.14.0 GHSA-jm85-wxjw-3vv5 and GHSA-v99p-m5vm-fqqc. Both Critical. Not ignored, not suppressed. Down from 7 advisories on the base commit. See `docs/SECURITY.md` — **OPEN, CEO decision required.** |
+| storefront lint / typecheck / build, dashboards | **PASS** | [Frontend CI run 47866881111](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47866881111) |
+| Docker dev stack + Playwright E2E | **PASS** | [E2E CI run 47866880892](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47866880892), job `browser` |
 | dev image runs Ruby >= 4.0.10 | **PASS** | same run, job `browser`, step *Development image runs the patched Ruby* |
-| production image build + smoke (Ruby >= 4.0.10, Spree 6.0.4, COD, 34 provinces, no demo leak) | **PASS** | same run, job `production-image`, steps 4–5 |
+| production image build + smoke (Ruby >= 4.0.10, Spree 6.0.4, COD, 34 provinces, no demo leak) | **PASS** | same run, job `production-image` |
+
+What is **not** covered by any of those runs: no external penetration test, no manual review of the media pipeline, and no run of the suite against a second database or object-storage backend. Those are limits of the evidence above, not additional passes.
 
 Because job logs and artifacts are not downloadable from the agent sandbox, the version claims are proven *inside* CI instead of by reading a log: a backend step fails unless `RUBY_VERSION` equals `server/.ruby-version` and is `>= 4.0.10`, and both Docker jobs assert the same from inside the running containers.
 
