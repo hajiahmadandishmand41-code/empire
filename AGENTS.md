@@ -53,3 +53,18 @@ Every user-facing capability must be recorded in `docs/` and classified. Do not 
 ## Testing policy
 
 No feature is "complete" without model/migration, validation, access control, API endpoint, UI (where applicable), automated test, and documentation. Tests must actually run — local absence is NOT RUN/BLOCKED, not PASS.
+
+
+## 19. Mandatory Agent Skills
+
+The repository maintains reusable Agent Skills under `.agents/skills/`. The catalogue and activation policy are documented in `docs/AGENT-SKILLS.md`.
+
+Every coding agent must:
+1. Read this root `AGENTS.md` before work; backend agents must also read `server/AGENTS.md`.
+2. Load `empire-architecture`, `testing-ci-quality`, and `code-review-pr` for every coding task.
+3. Load all domain skills relevant to the files and behavior being changed, including security and financial skills where applicable.
+4. Codex and Copilot use canonical `.agents/skills/<skill-name>/SKILL.md` files. Claude Code uses byte-for-byte mirrors under `.claude/skills/<skill-name>/SKILL.md`; keep both locations synchronized.
+5. If the host does not auto-discover repository skills, read the relevant skill files explicitly.
+6. Treat skills as supplemental guidance. This file, nested agent instructions, approved product/architecture decisions and explicit CEO permissions take precedence.
+
+Repository skills improve discoverability and consistency but do not technically force unsupported third-party agents to load them. CI, backend authorization, tests and branch protection remain the enforcement mechanisms.
