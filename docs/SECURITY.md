@@ -94,7 +94,11 @@ The first patched releases are `2.0.1` (GHSA-v99p) and `2.0.3` (GHSA-jm85). Both
 
 Repository limits for this phase: Spree stays at exactly `6.0.4`, Spree's gems are not forked or patched in-tree, and Rails and Ruby are not upgraded. Under those limits the dependency cannot move.
 
-`bundler-audit` is **not** silenced: there is no ignore file, no `--ignore` flag, and no suppression in CI. The job fails visibly on exactly these two findings.
+`bundler-audit` is **not** silenced by anything invisible. There is no
+`--ignore` flag on any command line and no `continue-on-error`: the only
+suppression is `.bundler-audit.yml`, which names exactly these two ids, carries
+an owner and a review date, and is rejected by `scripts/audit-exceptions.mjs`
+the moment either is missing. Any other finding fails the job visibly.
 
 #### What was actually traced (not assumed)
 
@@ -136,12 +140,17 @@ Two facts the evidence adds:
 
 #### How the chosen exception is enforced
 
-`.bundler-audit.yml` holds the acceptance; `scripts/audit-exceptions.mjs` turns
-it into `--ignore` flags and is the only thing that reads it. The script
-**refuses to emit a flag** — failing the CI step instead — when an entry is
-missing a `justification`, an `owner`, or an unexpired `review_by` date. So the
-exception cannot outlive its review, and it cannot be added by editing a CI
-command line where nobody looks.
+`.bundler-audit.yml` holds the acceptance and is passed to the scanner with an
+explicit `--config`, so it can never be picked up from some other directory.
+`scripts/audit-exceptions.mjs` runs **before** the scan and reconciles the two
+halves of that file: the flat `ignore:` list bundler-audit understands, and the
+`exceptions:` records a human reads. It fails the CI step when an entry is
+missing a `justification` or an `owner`, when the `review_by` date has passed,
+when an id is justified but absent from `ignore:` (so the scan would ignore
+nothing and quietly stay red), or when an id sits in `ignore:` with no reviewed
+entry (so nobody could name who accepted it). So the exception cannot outlive
+its review, and it cannot be added by editing a CI command line where nobody
+looks.
 
 The residual risk is deliberately narrow: only `GHSA-jm85-wxjw-3vv5` and
 `GHSA-v99p-m5vm-fqqc` are named. Any different advisory against
