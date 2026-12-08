@@ -31,16 +31,10 @@ This repository ships project-scoped Agent Skills in `.agents/skills/`. The same
 - GitHub Copilot: canonical files under `.agents/skills/` (repository skills supported in this location).
 - Claude Code: mirrored files under `.claude/skills/` so project skills are found by its native discovery path. Keep each mirror byte-for-byte synchronized with the canonical `.agents/skills/` file.
 
-## Host-specific discovery
-
-- Codex: canonical files under `.agents/skills/`.
-- GitHub Copilot: canonical files under `.agents/skills/`.
-- Claude Code: mirrored files under `.claude/skills/` for its native project-skill discovery path. Keep each mirror byte-for-byte synchronized with the canonical `.agents/skills/` file.
-
 ## Compatibility and limitations
 
 - Codex discovers repository skills under `.agents/skills/`.
 - GitHub Copilot supports project skills in `.agents/skills/` and uses descriptions to select relevant skills.
-- Claude Code supports repository skills in `.agents/skills/` in compatible versions; root `CLAUDE.md` imports `AGENTS.md` for persistent project rules.
+- Claude Code discovers project skills from `.claude/skills/`; Empire keeps byte-for-byte mirrors there. Root `CLAUDE.md` imports `AGENTS.md` for persistent project rules.
 - No repository file can force every third-party coding agent or every model to load a skill. Unsupported hosts must be configured to read `AGENTS.md` and the relevant skill files explicitly.
 - Skills are instructions, not enforcement controls. CI, tests, branch protection and backend authorization remain necessary.
