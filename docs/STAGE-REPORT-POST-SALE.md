@@ -1,6 +1,6 @@
 # Stage report — buyer returns & claims + F-01 security fixes
 
-**Branch** `arena/c56b4537-empire` · **PR** #21 · **Head** `38a9fb6`
+**Branch** `arena/c56b4537-empire` · **PR** #21 · **Rebased onto `main`** (`7d1ca53`)
 **Base** `2466b08` (`main`) · **Spree** `= 6.0.4` throughout, core untouched
 **Status** awaiting CEO approval — no merge, no deploy
 
@@ -84,15 +84,15 @@ a feature that already ships.
 | Every migration applies | **PASS** | step 8 |
 | `schema.rb` matches dump | **PASS** | step 10 |
 | Seeds + idempotence | **PASS** | steps 11–12 |
-| RSpec | **PASS — 52 examples, 0 failures** | step 14 + `RSpec tally` annotation |
+| RSpec | **PASS — 67 examples, 0 failures** | step 15 + `RSpec tally` annotation (67 after merging `main`, which added its media specs) |
 | └ new `post_sale_spec.rb` | 13 examples, all passing | included in the 52 |
 | Brakeman | **PASS** | step 17 |
-| Bundle Audit | **PASS — documented, expiring exception** | `.bundler-audit.yml` + `scripts/audit-exceptions.mjs`; only the two named GHSA ids are ignored, and CI fails if the review date passes |
+| Bundle Audit | **PASS — documented, expiring exception** | step 20 green; step 19 (`Verify the audit exceptions…`) proves the acceptance is justified and unexpired before the scan runs |
 | Storefront `tsc` | **PASS** | local, after `npm ci` |
 | Storefront ESLint | **PASS** | local |
 | `audit-static.mjs` | **PASS** | 605 keys, 44 core + 16 Empire ops, 5 Empire tables, 28 FKs |
-| Frontend CI | **PASS** | workflow run |
-| E2E — live Docker stack | **PASS 7/7** | includes the new journey leg |
+| Frontend CI | **PASS** | [48010065583](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48010065583) |
+| E2E — live Docker stack | **PASS 7/7** | [48010065611](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48010065611), includes the new journey leg |
 | `next build` | **PASS** | via Frontend CI |
 
 The E2E journey now proves end to end: the `fi_` seam returns a unit → native
@@ -159,10 +159,10 @@ primitives.
 | Item | Status |
 | --- | --- |
 | Guest (token-only) post-sale self-service | **Decision needed** — Empire's store namespace requires a JWT; guest returns work natively but are not exposed in the account UI |
-| `image_processing` advisory | **Blocked upstream** (above) |
+| `image_processing` advisory | **Accepted** — documented, expiring 2027-03-08 (above) |
 | PR #19 (Dependabot, 5 server deps) | Open — needs license/security/compat review before merge |
 | PR #17 (agent skill library) | Open — unrelated to product code, untouched |
-| PR #20 (representation route test) | Open — overlapping representation work; rebase needed |
+| PR #20 (representation route test) | Open — superseded for representation coverage by `main`; its two extra specs conflict add/add, needs rebase onto `main` |
 | PR #9 (closed) seller RFQ desk | Recommend porting later as its own stage |
 | Merge to `main`, deploy | **Not done** — requires explicit CEO approval |
 
