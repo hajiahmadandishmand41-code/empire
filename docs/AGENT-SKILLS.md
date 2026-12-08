@@ -25,6 +25,12 @@ This repository ships project-scoped Agent Skills in `.agents/skills/`. The same
 5. If the agent host does not auto-discover skills, open the listed `SKILL.md` files explicitly.
 6. These skills supplement, and never override, root or nested `AGENTS.md`, product decisions, or explicit CEO approval rules.
 
+## Host-specific discovery
+
+- Codex: canonical files under `.agents/skills/`.
+- GitHub Copilot: canonical files under `.agents/skills/` (repository skills supported in this location).
+- Claude Code: mirrored files under `.claude/skills/` so project skills are found by its native discovery path. Keep each mirror byte-for-byte synchronized with the canonical `.agents/skills/` file.
+
 ## Compatibility and limitations
 
 - Codex discovers repository skills under `.agents/skills/`.
