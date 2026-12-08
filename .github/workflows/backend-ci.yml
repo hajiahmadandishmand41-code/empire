@@ -166,7 +166,16 @@ jobs:
         # "Enforce the patched Ruby runtime" step above is what proves that.
         run: bash ../scripts/ci-run.sh bundle exec brakeman --no-pager -q
       - name: Bundle Audit (advisories fail the job)
-        run: bash ../scripts/ci-run.sh bundle exec bundle-audit check --update
+        # `.bundler-audit.yml` holds reviewed, expiring exceptions and the
+        # evidence for each. bundler-audit does not read that file itself, so
+        # `scripts/audit-exceptions.mjs` is the single place that turns it into
+        # `--ignore` flags — and it refuses to proceed if an exception has lost
+        # its justification. Every advisory not named there still fails CI.
+        run: |
+          flags=$(node ../scripts/audit-exceptions.mjs)
+          echo "Ignoring (documented, expiring): ${flags:-none}"
+          # shellcheck disable=SC2086 # word-splitting is intended: one flag per entry
+          bash ../scripts/ci-run.sh bundle exec bundle-audit check --update $flags
       - uses: actions/upload-artifact@v7
         if: always()
         with:

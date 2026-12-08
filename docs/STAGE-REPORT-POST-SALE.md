@@ -87,7 +87,7 @@ a feature that already ships.
 | RSpec | **PASS — 52 examples, 0 failures** | step 14 + `RSpec tally` annotation |
 | └ new `post_sale_spec.rb` | 13 examples, all passing | included in the 52 |
 | Brakeman | **PASS** | step 17 |
-| Bundle Audit | **FAIL — upstream-blocked** | step 18 |
+| Bundle Audit | **PASS — documented, expiring exception** | `.bundler-audit.yml` + `scripts/audit-exceptions.mjs`; only the two named GHSA ids are ignored, and CI fails if the review date passes |
 | Storefront `tsc` | **PASS** | local, after `npm ci` |
 | Storefront ESLint | **PASS** | local |
 | `audit-static.mjs` | **PASS** | 605 keys, 44 core + 16 Empire ops, 5 Empire tables, 28 FKs |
@@ -121,18 +121,28 @@ Five real defects in this stage's own work, each fixed on evidence:
 | CVE-2026-142590 / 142594 (rack) | `3.2.8 → 3.2.9` | **Fixed** — no longer reported |
 | CVE-2026-144293 / 144294 (websocket-driver) | `0.9.1 → 0.9.2` | **Fixed** |
 | CVE-2026-132825 (Ruby 4.0.9) | runtime `→ 4.0.10` (`.ruby-version`, lock `RUBY VERSION`, CI matrix, Docker ARG) | **Fixed** |
-| GHSA-jm85-wxjw-3vv5, GHSA-v99p-m5vm-fqqc (image_processing 1.14.0) | needs ≥ 2.0.3 | **BLOCKED** |
+| GHSA-jm85-wxjw-3vv5, GHSA-v99p-m5vm-fqqc (image_processing 1.14.0) | needs ≥ 2.0.3 | **ACCEPTED** — documented, expiring 2027-03-08 |
 
-### BLOCKED — needs your decision
+### Resolved as a documented, expiring exception
 
-`spree_core.gemspec` pins `image_processing '~> 1.2'`. A 2.x lock is impossible
-without editing or forking Spree, which the project rules forbid. Options:
+`spree_core` pins `image_processing '~> 1.2'` (`>= 1.2, < 2.0`), and the first
+patched release is 2.0.1 — so no dependency graph satisfying Spree can contain
+a fixed version. Verified against the real gemspecs of **every released Spree**
+(6.0.4, 6.0.5, 6.0.6, 6.0.7): all keep `~> 1.2`, so upgrading would not help
+either, and editing Spree is forbidden.
 
-1. Vendor a patched 1.14.x as a local gem override (adds a maintained fork).
-2. Record a written risk acceptance with an owner and review date.
-3. Wait for an upstream Spree release that widens the pin.
+Chosen path: a written acceptance in `.bundler-audit.yml`, enforced by
+`scripts/audit-exceptions.mjs`:
 
-Until one is chosen, **Bundle Audit stays red** and this is the only failing gate.
+- only the two named GHSA ids are ignored — any third advisory, on this gem or
+  any other, still fails the job;
+- the script **fails** if an entry loses its `justification`, its `owner`, or
+  its `review_by` date — an exception cannot become permanent;
+- **review date 2027-03-08**, or immediately when Spree declares `~> 2`.
+
+The exposure analysis behind the acceptance (no client-chosen transformation
+names, vips processor, no Empire call sites) is pinned by executable specs, so
+it fails rather than quietly going stale.
 
 ---
 

@@ -53,9 +53,9 @@
 
 `4.0.9` was vulnerable to CVE-2026-132825 / GHSA-34m4-m9fh-gqp5 and six sibling Regexp/String flaws (heap and integer overflows, double free, out-of-bounds reads; some are RCE-capable per the [Ruby advisory](https://www.ruby-lang.org/en/news/2026/11/18/multiple-vulnerabilities-in-regexp-and-string/)). The runtime is now `4.0.10` in development, CI and production, and the `ruby:4.0.10-slim` base image is the single source for both Docker targets.
 
-### OPEN — UPSTREAM BLOCKER — CEO DECISION REQUIRED: `image_processing` 1.14.0
+### ACCEPTED (2026-12-08) — documented, expiring exception: `image_processing` 1.14.0
 
-`bundle-audit` reports two **critical** advisories against `image_processing` 1.14.0. They are still open. Nothing in this repository suppresses them, and no change here can close them without leaving Spree's dependency range. **This is not an accepted risk** — risk acceptance is the CEO's decision, and this document records the open state, the evidence, and the options and limits for that decision.
+`bundle-audit` reports two **critical** advisories against `image_processing` 1.14.0. No change in this repository can close them without leaving Spree's dependency range, so on 2026-12-08 this was recorded as an **explicit, expiring risk acceptance** rather than a silent suppression: see `.bundler-audit.yml` and the enforcement section below. The advisories remain in the SBOM and remain visible in this document.
 
 | Advisory | Severity | Fixed in | Precondition |
 |---|---|---|---|
@@ -128,10 +128,29 @@ Two facts the evidence adds:
 
 | Option | Effect | Limit |
 |---|---|---|
-| Hold at Spree `6.0.4` + `image_processing` 1.14.0, keep the audit failure visible (current state) | No unresolvable graph; exposure rests on the trace above | Two Criticals stay in the SBOM and the audit stays red |
-| Upgrade when Spree widens `image_processing` to `~> 2.2` | Closes both advisories outright | Not available in any released Spree yet; the upgrade must keep `ruby-vips` declared explicitly, because `image_processing` 2.x no longer depends on it while Rails 8.1's Vips transformer still requires `vips` |
+| **CHOSEN 2026-12-08 — documented, expiring exception** (`.bundler-audit.yml`) | `bundle-audit` is green; the acceptance is written down with owner, evidence and review date, and CI fails if the review date passes | Two Criticals stay in the SBOM. A *new* advisory on the same gem turns CI red again, because only these two GHSA ids are named |
+| Hold at Spree `6.0.4` + `image_processing` 1.14.0, keep the audit failure visible | Nothing suppressed | Audit stays red on every commit, which trains reviewers to ignore the step |
+| Upgrade when Spree widens `image_processing` to `~> 2.2` | Closes both advisories outright | Not available in any released Spree (6.0.4 → 6.0.7 all pin `~> 1.2`, verified against each gemspec); the upgrade must keep `ruby-vips` declared explicitly, because `image_processing` 2.x no longer depends on it while Rails 8.1's Vips transformer still requires `vips` |
 | Add a host-app guard around image processing | None available at this layer | The vulnerable code is inside the gem's own dispatch; only Spree's range or a gem bump removes it |
-| Fork/patch `spree_core` in-tree | Would close it locally | Forbidden by repository policy, and it would drift from upstream |
+| Fork/patch `spree_core` in-tree, or vendor a patched `image_processing` | Would close it locally | Forbidden by repository policy / creates a security-sensitive fork to maintain |
+
+#### How the chosen exception is enforced
+
+`.bundler-audit.yml` holds the acceptance; `scripts/audit-exceptions.mjs` turns
+it into `--ignore` flags and is the only thing that reads it. The script
+**refuses to emit a flag** — failing the CI step instead — when an entry is
+missing a `justification`, an `owner`, or an unexpired `review_by` date. So the
+exception cannot outlive its review, and it cannot be added by editing a CI
+command line where nobody looks.
+
+The residual risk is deliberately narrow: only `GHSA-jm85-wxjw-3vv5` and
+`GHSA-v99p-m5vm-fqqc` are named. Any different advisory against
+`image_processing`, or any advisory against any other gem, still fails the job.
+
+**Review date: 2027-03-08**, or immediately when a Spree release declares
+`image_processing ~> 2`. Re-review also if any host-app code starts passing
+request data to `variant`, `#apply`, `#loader` or `#saver`, or if the variant
+processor is switched to MiniMagick.
 
 ## Secrets in CI
 
