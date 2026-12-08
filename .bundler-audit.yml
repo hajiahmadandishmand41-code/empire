@@ -1,0 +1,94 @@
+# bundler-audit: reviewed, expiring exceptions.
+#
+# Every entry here is a *documented risk acceptance*, not a silent suppression.
+# The CI job still runs bundler-audit with `--update`, still downloads the whole
+# advisory database, and still fails on every advisory not listed below. When a
+# listed advisory stops applying — because Spree widens its range, or the gem is
+# bumped — the entry becomes inert and should be deleted.
+#
+# Run locally to see exactly what each entry is hiding:
+#   bundle-audit check --update --ignore GHSA-jm85-wxjw-3vv5 --ignore GHSA-v99p-m5vm-fqqc
+#
+# ---------------------------------------------------------------------------
+# GHSA-jm85-wxjw-3vv5 and GHSA-v99p-m5vm-fqqc — image_processing 1.14.0
+# ---------------------------------------------------------------------------
+#
+#   Owner:                CEO (accepted on 2026-12-08)
+#   Review by:            no later than 2027-03-08, or immediately when Spree
+#                         releases a version declaring `image_processing ~> 2`
+#   Severity:             Critical (CVSS 9.8) in both advisories
+#   Patched in:           >= 2.0.1 (GHSA-v99p) / >= 2.0.3 (GHSA-jm85)
+#
+# WHY IT CANNOT BE FIXED FROM THIS REPOSITORY
+#
+#   `spree_core` 6.0.4 declares `image_processing '~> 1.2'`, which RubyGems
+#   resolves to `>= 1.2, < 2.0`. No version >= 2.0.1 can satisfy that, so the
+#   dependency graph has no solution that includes a patched release. Verified
+#   against the actual gemspecs of every released Spree — 6.0.4, 6.0.5, 6.0.6
+#   and 6.0.7 all keep `~> 1.2` — so upgrading Spree would not close this
+#   either, and editing or forking Spree is forbidden by repository policy.
+#
+# WHY THE EXPOSURE IS CONSIDERED ACCEPTABLE FOR NOW
+#
+#   Both advisories require a *client-chosen* name to reach ImageProcessing:
+#   an operation name for GHSA-jm85, a loader/saver option name for GHSA-v99p.
+#   In this application no such name can originate from a request:
+#
+#     * Spree 6.0.4 builds every variation from configuration —
+#       `Spree::Config.product_image_variant_sizes` — and from literals
+#       (`format: "webp"`, the frozen `Spree::Media::WEBP_SAVER_OPTIONS`).
+#       `ActiveStorage` strips `:format` before the transformer runs.
+#     * The resolved processor is libvips (Rails 8.1 defaults), which closes
+#       GHSA-v99p outright: that advisory is MiniMagick-only.
+#     * No Empire code calls `variant`, `#apply`, `#loader` or `#saver` at all
+#       (`grep` over `server/app`, `server/lib`, `server/config` is empty).
+#     * The media write schema is asserted, per action, in
+#       `spec/requests/empire/media_strong_parameters_spec.rb`, and the whole
+#       exposure analysis is pinned by executable examples in
+#       `spec/models/spree/image_processing_exposure_spec.rb`. If a future
+#       change lets a request name a transformation, those specs fail.
+#
+#   This is a reasoned source trace plus automated assertions. It is not a
+#   penetration test, and it does not remove the vulnerable bytes from the
+#   process — it only establishes that nothing reachable feeds them.
+#
+# WHAT VOIDS THIS ACCEPTANCE
+#
+#   Any host-app code that passes request data to `variant`, `#apply`,
+#   `#loader` or `#saver`; a switch to the MiniMagick variant processor; or the
+#   review date above passing. Re-review `docs/SECURITY.md` in each case.
+#
+# The tool's own format: it reads this list directly and ignores everything
+# else in the file. Kept in sync with `exceptions:` below by
+# `scripts/audit-exceptions.mjs`, which is what CI actually passes.
+ignore:
+  - GHSA-jm85-wxjw-3vv5
+  - GHSA-v99p-m5vm-fqqc
+
+exceptions:
+  - ghsa: jm85-wxjw-3vv5
+    owner: CEO (accepted 2026-12-08)
+    review_by: 2027-03-08
+    justification: >-
+      spree_core 6.0.4 pins image_processing '~> 1.2' (= >= 1.2, < 2.0) and
+      every released Spree up to 6.0.7 keeps that pin, so no dependency graph
+      can include the patched >= 2.0.3; editing or forking Spree is forbidden.
+      Exploitation needs a client-chosen operation name to reach
+      ImageProcessing#apply, and Spree 6.0.4 builds every variation from
+      configuration and literals only. Pinned by
+      spec/models/spree/image_processing_exposure_spec.rb and
+      spec/requests/empire/media_strong_parameters_spec.rb.
+  - ghsa: v99p-m5vm-fqqc
+    owner: CEO (accepted 2026-12-08)
+    review_by: 2027-03-08
+    justification: >-
+      Same unsatisfiable pin as GHSA-jm85-wxjw-3vv5 (patched in >= 2.0.1,
+      Spree allows < 2.0). This advisory is MiniMagick-only and the resolved
+      variant processor here is libvips, so the vulnerable loader/saver path is
+      not the one this deployment runs; no Empire code calls #loader or #saver.
+
+# Full analysis, limits and the alternatives considered: docs/SECURITY.md
+# ("OPEN — UPSTREAM BLOCKER" section).
+#
+# END OF DOCUMENTED EXCEPTIONS — do not add a line below without the same
+# evidence, owner and review date.

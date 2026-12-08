@@ -34,6 +34,7 @@ Classification used throughout `docs/`:
 | Afghanistan geo | 34 provinces + districts (Dari/English) | `empire_provinces`, `empire_districts`, `server/db/seeds/empire_seed.rb` |
 | Marketplace | Seller application → pending native seller; staff approves via native Admin API | `POST /api/v3/store/empire/seller_applications` |
 | Marketplace | Payout **review** gate before native payout sweep | `empire_payout_requests`, `Empire::ReviewPayoutRequest` |
+| Post-sale | Buyer self-service **returns and claims** on the native 6.0.4 workflows (open → review → refund/replacement) | `GET /api/v3/store/empire/orders/{id}/fulfillment_items` (the `fi_` id + returnable qty the Store API withholds), `GET /api/v3/store/empire/post_sale_reasons`; writes go to native `POST /store/orders/{id}/{returns,claims}`; UI in `storefront/src/components/account/post-sale-panel.tsx` |
 | B2B | RFQ + seller quotes + buyer accept | `empire_rfqs`, `empire_quotes`, `Empire::AcceptQuote`; Empire list endpoints use Store API v3 pagination metadata |
 | Payments | Cash on Delivery (manual capture, never auto-paid) | `Empire::CashOnDelivery < Spree::PaymentMethod::Check` |
 | Staff UI | Admin/seller payout-request pages, staff login | `storefront/src/app/{admin,seller}/payout-requests`, `components/staff-login.tsx` |
@@ -49,7 +50,7 @@ Classification used throughout `docs/`:
 | Bank transfer with receipt upload/verification | **Not implemented** (earlier docs were inaccurate) |
 | Local PSP adapter | No provider contract/credentials |
 | Carrier API (DHL/FedEx/Afghan Post) | No carrier contract; manual Spree rates only |
-| Disputes / claims workflow | **Not implemented** (no `empire_disputes` table) |
+| ~~Disputes / claims workflow~~ | **Resolved 2026-12-08 by using Spree natively**: 6.0.4 ships `spree_claims` (open → approved → resolved/denied/canceled, resolutions refund/replacement/refund_and_replacement) with Store API endpoints for the buyer and Admin/Seller dashboards for staff. Empire added only the read-only seam the Store API omits (see below); **no `empire_disputes` table is needed and none was added**. |
 | Solar Hijri calendar display | Planned |
 | District admin correction UI | Planned |
 | Meilisearch / S3 / SMTP production | Optional env wiring exists; services not provisioned |

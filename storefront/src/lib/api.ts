@@ -285,6 +285,67 @@ export interface Order {
 }
 
 export interface Purchase { id: string; number?: string; orders?: Order[]; total?: string | null; currency?: string }
+
+/** A shipped unit of an order — what a return or a claim is opened against.
+ * `id` is the fulfillment-item id the native endpoints require; the Store API
+ * itself withholds it, so it comes from Empire's read-only seam. */
+export interface PostSaleUnit {
+  id: string;
+  line_item_id: string | null;
+  variant_id: string | null;
+  fulfillment_id: string | null;
+  name: string | null;
+  options_text: string | null;
+  quantity: number;
+  returnable_quantity: number;
+}
+
+export interface PostSaleReason { id: string; name: string }
+export interface PostSaleReasons { returns: PostSaleReason[]; claims: PostSaleReason[] }
+
+/** Native Spree 6 post-sale records. Statuses and money are rendered exactly as
+ * the API sent them; the storefront never invents a status. */
+export interface ReturnLineItem {
+  id: string;
+  quantity: number;
+  received_quantity: number;
+  refund_amount: string | null;
+  line_item_id: string | null;
+  variant_id: string | null;
+}
+export interface PostSaleReturn {
+  id: string;
+  number: string;
+  status: string;
+  order_id: string | null;
+  reason_id: string | null;
+  refund_total: string | null;
+  refund_tax_total?: string | null;
+  created_at?: string;
+  return_line_items?: ReturnLineItem[];
+  reason?: PostSaleReason | null;
+}
+export interface ClaimLineItem {
+  id: string;
+  quantity: number;
+  description: string | null;
+  refund_amount: string | null;
+  send_replacement: boolean;
+  line_item_id: string | null;
+  variant_id: string | null;
+}
+export interface PostSaleClaim {
+  id: string;
+  number: string;
+  status: string;
+  resolution: string | null;
+  order_id: string | null;
+  reason_id: string | null;
+  refund_total: string | null;
+  created_at?: string;
+  claim_line_items?: ClaimLineItem[];
+  reason?: PostSaleReason | null;
+}
 export interface Company { id: string; name: string; kind: string; po_number_required?: boolean }
 
 export interface Quote { id: number; seller_id: string; seller_name?: string; amount: string; currency: string; status: string; notes: string | null; created_at?: string }
@@ -757,6 +818,55 @@ export async function updateAddress(id: string, address: Partial<Address>): Prom
 }
 export async function deleteAddress(id: string): Promise<void> {
   return request(`${STORE}/customers/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/* -------------------------------------------------------------- post-sale */
+
+/** Post-sale reads and writes are reached under the buyer's JWT, and Spree's
+ * access policy scopes an authenticated caller to their own orders — the guest
+ * token is only consulted when no JWT is present, so nothing here forwards it.
+ * `completeCart` clears the stored cart on success anyway; keeping a second
+ * copy of that credential would add storage without adding access. */
+
+/** The shipped units of the caller's own order, with the id a return or a
+ * claim must name. Read through Empire; the order itself is resolved by the
+ * Backend through Spree's storefront access policy, so somebody else's order is
+ * a 404 rather than an empty list. */
+export async function listPostSaleUnits(orderId: string): Promise<{ data: PostSaleUnit[]; meta: { order_id: string; currency: string } }> {
+  return request(`${STORE}/empire/orders/${encodeURIComponent(orderId)}/fulfillment_items`);
+}
+export async function listPostSaleReasons(): Promise<{ data: PostSaleReasons }> {
+  return request(`${STORE}/empire/post_sale_reasons`, { revalidate: REFERENCE_REVALIDATE });
+}
+/** Opens a return through Spree's own Store API workflow — Empire adds no write
+ * path. The reason is optional there (`reason_id` may be omitted). */
+export async function createReturn(
+  orderId: string,
+  items: { fulfillment_item_id: string; quantity: number }[],
+  options: { reason_id?: string; memo?: string } = {},
+): Promise<PostSaleReturn> {
+  return request(`${STORE}/orders/${encodeURIComponent(orderId)}/returns`, {
+    method: "POST",
+    body: { items, ...(options.reason_id ? { reason_id: options.reason_id } : {}), ...(options.memo ? { memo: options.memo } : {}) },
+  });
+}
+export async function listReturns(orderId: string): Promise<Paginated<PostSaleReturn>> {
+  return request(`${STORE}/orders/${encodeURIComponent(orderId)}/returns?expand=return_line_items,reason`, {});
+}
+/** Opens a claim (damaged / missing / wrong item) through Spree's own Store
+ * API workflow. Each item carries the description of what went wrong. */
+export async function createClaim(
+  orderId: string,
+  items: { line_item_id: string; quantity: number; description?: string }[],
+  options: { reason_id?: string; memo?: string } = {},
+): Promise<PostSaleClaim> {
+  return request(`${STORE}/orders/${encodeURIComponent(orderId)}/claims`, {
+    method: "POST",
+    body: { items, ...(options.reason_id ? { reason_id: options.reason_id } : {}), ...(options.memo ? { memo: options.memo } : {}) },
+  });
+}
+export async function listClaims(orderId: string): Promise<Paginated<PostSaleClaim>> {
+  return request(`${STORE}/orders/${encodeURIComponent(orderId)}/claims?expand=claim_line_items,reason`, {});
 }
 
 export async function listCompanies(): Promise<{ data: Company[] }> {
