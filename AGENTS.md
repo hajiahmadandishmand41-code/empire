@@ -53,3 +53,16 @@ Every user-facing capability must be recorded in `docs/` and classified. Do not 
 ## Testing policy
 
 No feature is "complete" without model/migration, validation, access control, API endpoint, UI (where applicable), automated test, and documentation. Tests must actually run — local absence is NOT RUN/BLOCKED, not PASS.
+
+
+## Shared Agent Skills (multi-agent)
+
+Canonical Empire skill library: `.agents/skills/<skill-name>/SKILL.md`.
+
+- Read this root file and the nearest nested `AGENTS.md` first. Repository instructions take precedence over shared skills and upstream examples.
+- Load only task-relevant skills; do not read the entire library indiscriminately.
+- Codex discovers project skills under `.agents/skills/`. Claude Code and GitHub Copilot use the compatibility router under `.claude/skills/` and `.github/skills/`, which points to the canonical definitions. Copilot also receives repository instructions in `.github/copilot-instructions.md`.
+- Other coding agents must support the Agent Skills convention, `AGENTS.md`, or be configured with an adapter. Do not claim universal automatic discovery.
+- Vendored Spree skills are pinned to the source commit and MIT license recorded in `.agents/skills/THIRD_PARTY/NOTICE.md`. Verify current Spree documentation and repository code before applying examples.
+- If a vendor skill conflicts with this file, a nearest `AGENTS.md`, the pinned Spree version, approved architecture, or an explicit CEO decision, follow the repository/CEO rule and report the conflict.
+- Skills are task guidance, not authorization. No skill permits changing Spree version, editing/forking Spree core, merging to `main`, or deploying production.
