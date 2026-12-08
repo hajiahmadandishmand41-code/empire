@@ -99,8 +99,8 @@ RSpec.describe 'Active Storage representation URLs', type: :request do
     it 'refuses a blob id the app did not sign' do
       # The other half of the pair: a valid variation key with a forged blob id.
       key = signed_variation_key
-      forged_blob_id = ActiveSupport::MessageVerifier.new(SecureRandom.hex(64))
-                                                    .generate(1_234_567, purpose: :blob_id)
+      verifier = ActiveSupport::MessageVerifier.new(SecureRandom.hex(64))
+      forged_blob_id = verifier.generate(1_234_567, purpose: :blob_id)
 
       get "/rails/active_storage/representations/proxy/#{forged_blob_id}/#{key}/x.webp"
       expect(response).to have_http_status(:not_found)
