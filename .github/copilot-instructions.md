@@ -1,13 +1,29 @@
-# Empire repository instructions for GitHub Copilot
+# Empire — GitHub Copilot repository instructions
 
-Read root `/AGENTS.md` and the nearest nested `AGENTS.md` before acting. These are the authoritative repository-specific requirements.
+Before any task, read the root `AGENTS.md`. For Rails/Spree work, also read `server/AGENTS.md`.
 
-For coding tasks, load the Empire skill router under `.github/skills/empire-agent-router/SKILL.md`. Read its canonical body at `.agents/skills/empire-agent-router/SKILL.md`, then load only task-relevant canonical skills under `.agents/skills/`. Do not load every skill indiscriminately.
+## Required skills
+Use repository skills from `.agents/skills/`. For every coding task, load:
+- `empire-architecture`
+- `testing-ci-quality`
+- `code-review-pr`
 
-Repository-local instructions override generic upstream examples. In particular:
-- Empire uses Spree `= 6.0.4`; do not upgrade it without explicit CEO authorization.
-- Never edit or fork Spree core.
-- Enforce seller ownership and authorization in the backend.
-- Preserve money, ledger, idempotency and audit correctness.
-- Do not merge to `main` or deploy production without explicit CEO approval.
-- Report tests as PASS, FAIL, NOT RUN or BLOCKED with actual command evidence.
+Also load the domain-specific skills that apply:
+- `spree6-rails-backend`
+- `multi-tenant-security`
+- `nextjs-storefront`
+- `b2b-marketplace-workflows`
+- `financial-integrity`
+- `afghanistan-localization`
+
+If skills are not automatically selected, read their `SKILL.md` files directly. Skills are supplemental to, not a replacement for, `AGENTS.md`.
+
+## Hard constraints
+- Do not change the pinned Spree version or edit/fork Spree core.
+- Enforce seller/company authorization in the backend.
+- Do not commit directly to `main`, merge PRs or deploy production without explicit CEO approval.
+- Run real tests and report PASS, FAIL, NOT RUN or BLOCKED honestly.
+- Never expose secrets or private customer/seller data.
+
+## Supplemental Spree 6 reference library
+For task-relevant Spree-specific implementation details, consult `.agents/skills/empire-agent-router/SKILL.md` and the referenced canonical skills under `.agents/skills/`. Keep the required Empire skills above loaded for every coding task. The router is supplemental; root `AGENTS.md`, the nearest nested `AGENTS.md`, the pinned Spree version and explicit CEO decisions remain authoritative.

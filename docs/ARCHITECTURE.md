@@ -24,7 +24,7 @@ The storefront never calls `localhost` from the browser. `storefront/next.config
 
 | Component | Responsibility | Technology |
 |-----------|----------------|------------|
-| `server/` | Spree API backend + Empire domain (RFQ, quotes, payout review, COD, provinces/districts) | Ruby 4.0.9, Rails ~> 8.1.2, Spree = 6.0.4, PostgreSQL 18 |
+| `server/` | Spree API backend + Empire domain (RFQ, quotes, payout review, COD, provinces/districts) | Ruby 4.0.10, Rails ~> 8.1.2, Spree = 6.0.4, PostgreSQL 18 |
 | `storefront/` | Customer UI + Empire seller/admin staff pages (payout review, RFQ) | Next.js 16.4.6, React 19.3, TypeScript, Tailwind 4 |
 | `apps/dashboard`, `apps/seller-dashboard` | Spree 6.0.4 React admin/seller starters, built and contract-tested in CI | Vite, React, TypeScript, Biome, Vitest |
 | `extensions/` | Documentation only (`extensions/README.md`); no forked gems | Markdown |

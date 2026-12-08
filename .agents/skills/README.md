@@ -7,7 +7,9 @@ Canonical source: `.agents/skills/<skill-name>/SKILL.md`.
 - Claude Code: project compatibility skill under `.claude/skills/empire-agent-router/`.
 - GitHub Copilot: project skill under `.github/skills/empire-agent-router/`, plus `.github/copilot-instructions.md`.
 
-Claude Code and Copilot use a router entry which points to the canonical library, avoiding duplicated skill bodies. The router directs agents to load only task-relevant skills. Other tools must support Agent Skills, `AGENTS.md`, or be configured with an adapter. This is not a guarantee that every coding agent in existence automatically discovers repository skills.
+Claude Code and Copilot use router entries which point to the canonical library, avoiding duplicated skill bodies. The router directs agents to load mandatory baseline skills from root `AGENTS.md` first, then only task-relevant supplemental skills. Other tools must support Agent Skills, `AGENTS.md`, or be configured with an adapter. This is not a guarantee that every coding agent automatically discovers repository skills.
+
+**Compatibility with existing project skills:** root `AGENTS.md` requires `empire-architecture`, `testing-ci-quality` and `code-review-pr` for every coding task, plus applicable domain skills. The additional Empire-specific and vendored Spree skills below supplement that mandatory set; they do not replace it.
 
 ## Empire-specific skills
 - `empire-architecture`: Use when changing Empire's repository structure, service boundaries, application ownership, integrations or architecture. Enforces the approved monorepo, three independent frontend applications and centralized Rails/Spree modular monolith without unapproved reorganizations.
