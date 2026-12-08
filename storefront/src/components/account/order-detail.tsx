@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icons";
 import { Price } from "@/components/ui/price";
 import { RowSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
+import { PostSalePanel } from "@/components/account/post-sale-panel";
 
 /** Order statuses the Store API documents. Anything else is shown exactly as the
  * API sent it: inventing a label for a status this storefront has not seen would
@@ -129,6 +130,11 @@ export function OrderDetail({ orderId, onBack }: { orderId: string; onBack: () =
           </CardBody>
         </Card>
       ) : null}
+
+      {/* Only a completed purchase can be returned or claimed: Spree refuses a
+          return on a draft or a canceled order, so the panel is not offered
+          where the workflow itself would reject it. */}
+      {order && order.status === "completed" ? <PostSalePanel order={order} /> : null}
     </div>
   );
 }

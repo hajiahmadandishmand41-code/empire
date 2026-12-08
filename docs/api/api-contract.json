@@ -24,6 +24,13 @@
     ["store", "post", "/api/v3/store/customers/me/addresses"],
     ["store", "get", "/api/v3/store/account/companies"],
     ["store", "get", "/api/v3/store/companies/{id}"],
+    ["store", "get", "/api/v3/store/customers/me/orders/{id}"],
+    ["store", "patch", "/api/v3/store/customers/me/addresses/{id}"],
+    ["store", "delete", "/api/v3/store/customers/me/addresses/{id}"],
+    ["store", "get", "/api/v3/store/orders/{order_id}/returns"],
+    ["store", "post", "/api/v3/store/orders/{order_id}/returns"],
+    ["store", "get", "/api/v3/store/orders/{order_id}/claims"],
+    ["store", "post", "/api/v3/store/orders/{order_id}/claims"],
     ["seller", "get", "/api/v3/seller/orders"],
     ["seller", "get", "/api/v3/seller/orders/{id}"],
     ["seller", "get", "/api/v3/seller/products"],
@@ -54,7 +61,9 @@
     ["get", "/api/v3/admin/empire/rfqs"],
     ["get", "/api/v3/admin/empire/payout_requests"],
     ["patch", "/api/v3/admin/empire/payout_requests/{id}/approve"],
-    ["patch", "/api/v3/admin/empire/payout_requests/{id}/reject"]
+    ["patch", "/api/v3/admin/empire/payout_requests/{id}/reject"],
+    ["get", "/api/v3/store/empire/post_sale_reasons"],
+    ["get", "/api/v3/store/empire/orders/{order_id}/fulfillment_items"]
   ],
   "empire_pagination": {
     "default_limit": 25,

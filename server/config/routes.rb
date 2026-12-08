@@ -8,6 +8,14 @@ Rails.application.routes.draw do
         namespace :empire do
           resources :provinces, only: %i[index show]
           resources :seller_applications, only: :create
+          # Read-only seams over native Spree post-sale data: the ids the
+          # native return/claim endpoints require, and the store's own reason
+          # vocabularies. Both write nothing; returns and claims are opened
+          # through Spree's own /store/orders/:id/{returns,claims}.
+          resources :post_sale_reasons, only: :index
+          resources :orders, only: [] do
+            resources :fulfillment_items, only: :index, controller: 'order_fulfillment_items'
+          end
           resources :rfqs, only: %i[index show create] do
             post 'quotes/:quote_id/accept', action: :accept, on: :member
           end

@@ -146,6 +146,13 @@ jobs:
         run: |
           set -euo pipefail
           bundle exec rspec --format progress --format RspecJunitFormatter --out tmp/rspec.xml 2>&1 | tee tmp/rspec.log
+      - name: Publish the RSpec tally
+        # Artifacts cannot be downloaded from the sandbox this project is
+        # reviewed in, and "the step was green" is weaker evidence than the
+        # count. A warning annotation makes the number part of the run itself.
+        if: always()
+        run: |
+          node -e "const fs=require('fs');const p='tmp/rspec.log';if(fs.existsSync(p)){const m=fs.readFileSync(p,'utf8').match(/^\\d+ examples?, .*$/m);if(m)console.log('::warning title=RSpec tally::'+m[0])}"
       - name: Surface RSpec failure details
         if: failure()
         run: node ../scripts/annotate-log.mjs tmp/rspec.log "RSpec failed"
@@ -158,8 +165,18 @@ jobs:
         # Ruby2Shell check. It does not inspect the running interpreter; the
         # "Enforce the patched Ruby runtime" step above is what proves that.
         run: bash ../scripts/ci-run.sh bundle exec brakeman --no-pager -q
+      - name: Verify the audit exceptions are justified and unexpired
+        # `.bundler-audit.yml` is read by bundle-audit itself (its `ignore:` key),
+        # but that key carries no owner, no evidence and no expiry. This gate
+        # reads the same file and fails before the scan if an exception has lost
+        # its justification or passed its review date. It runs *first* on
+        # purpose: a stale acceptance must block the check, not be enforced by it.
+        run: node ../scripts/audit-exceptions.mjs
       - name: Bundle Audit (advisories fail the job)
-        run: bash ../scripts/ci-run.sh bundle exec bundle-audit check --update
+        # An explicit --config pins the file, so the exceptions can never be
+        # applied from some other working directory's stray config. Every
+        # advisory not named in that file still fails the job.
+        run: bash ../scripts/ci-run.sh bundle exec bundle-audit check --update --config ../.bundler-audit.yml
       - uses: actions/upload-artifact@v7
         if: always()
         with:
