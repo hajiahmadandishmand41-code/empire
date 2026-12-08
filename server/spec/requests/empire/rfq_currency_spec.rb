@@ -19,7 +19,7 @@ RSpec.describe 'Empire RFQ currency', type: :request do
     # The quote must retain the agreement currency even if the store changes later.
     empire_store.update!(default_currency: 'AFN')
     post '/api/v3/seller/empire/quotes', params: { rfq_id: rfq.id, amount: '123.45', currency: 'AFN' }.to_json,
-                                        headers: seller_headers(seller_user, seller)
+                                         headers: seller_headers(seller_user, seller)
     expect_status!(201)
     quote = Empire::Quote.find(body_json.fetch('id'))
     expect(body_json['currency']).to eq('USD')
