@@ -46,7 +46,8 @@
 
 - `brakeman` and `bundler-audit` run in `backend-ci.yml` (warnings/advisories fail the job). Execution status is in `docs/TESTING.md`.
 - Brakeman is **`8.1.1` or newer** on purpose. `8.1.0` ships no `Ruby2Shell` check at all, so it reported a clean scan for an interpreter that was vulnerable; `8.1.1` adds the check. A green Brakeman run on 8.1.0 is a false negative, not evidence.
-- The Ruby interpreter is scanned by Brakeman's `Ruby2Shell` check (CVE-2026-132825, plus the six Regexp/String advisories of 2026-11-18). All seven are fixed in Ruby `4.0.10`, which is the pinned runtime everywhere (`.ruby-version`, `server/Dockerfile`, `backend-ci.yml`, `Gemfile.lock`).
+- **What Brakeman does and does not prove about Ruby.** Brakeman's `Ruby2Shell` check (CVE-2026-132825, plus the six Regexp/String advisories of 2026-11-18) reads the `.ruby-version` **file** — `Brakeman::Scanner#process_config` parses it and stores the result as `tracker.config.ruby_version` — and never reads the `RUBY_VERSION` constant of the interpreter executing the scan. A green Brakeman run therefore certifies that `.ruby-version` names a patched release; it does **not** certify that the job actually booted that release.
+- The live interpreter is proven by a separate, independent CI step, *Enforce the patched Ruby runtime*. It reads `RUBY_VERSION` and fails the job unless it equals `server/.ruby-version` **and** is `>= 4.0.10`. That step, not Brakeman, is the runtime evidence, and it must stay mandatory. All seven flaws are fixed in Ruby `4.0.10`, the pinned runtime everywhere (`.ruby-version`, `server/Dockerfile`, `backend-ci.yml`, `Gemfile.lock`).
 
 ### Ruby upgrade of 2026-12 (4.0.9 → 4.0.10)
 
@@ -61,11 +62,39 @@
 | GHSA-v99p-m5vm-fqqc — command execution through MiniMagick loader/saver option names | Critical (CVSS 9.8) | `>= 2.0.1` | attacker-chosen loader/saver option **names** reaching `#loader`/`#saver` **on MiniMagick**. The advisory states `ImageProcessing::Vips` is not affected. |
 | GHSA-jm85-wxjw-3vv5 — code execution through `#apply` operation dispatch | Critical (CVSS 9.8) | `>= 2.0.3` | attacker-chosen operation **names** reaching `#apply`. Affects **Vips and MiniMagick alike**, so the processor choice alone does not cover this one. |
 
-#### Why it cannot be fixed here
+#### Why it cannot be fixed here — two separate constraints, not one
 
-- `spree_core 6.0.4` declares `image_processing ~> 1.2`. So do 6.0.5, 6.0.6 and 6.0.7 (6.0.7 is the newest at the time of writing). The first patched release is `2.0.1`/`2.0.3`, so no version satisfies both Spree's range and the advisory. A lockfile edit to 2.x makes the graph unresolvable and fails `bundle check`, so it is not done.
-- Repository limits for this phase: Spree stays at exactly `6.0.4`, Spree's gems are not forked or patched in-tree, and Rails is not upgraded. Under those limits the dependency cannot move.
-- `bundler-audit` is **not** silenced: there is no ignore file, no `--ignore` flag, and no suppression in CI. The job fails visibly on exactly these two findings.
+An earlier revision of this document implied Spree was the only obstacle. It is not. There are **two independent `~> 1.2` requirements**, and the second one survives even if the first is ever lifted.
+
+**Constraint 1 — the Empire Gemfile asks for it directly.** `server/Gemfile:30` declares:
+
+```ruby
+gem 'image_processing', '~> 1.2'
+```
+
+That line is Empire's own, not inherited from Spree. Changing it is a one-line edit — but on its own it changes nothing, because of constraint 2.
+
+**Constraint 2 — the resolved Spree gem also requires it.** `spree_core 6.0.4` (the `spree` meta-gem at `server/Gemfile:14`, pinned by `spree_version = '6.0.4'`) carries `image_processing ~> 1.2` in its gemspec. Bundler intersects every requirement for a gem, so the effective range is the intersection:
+
+```
+Empire Gemfile   : ~> 1.2   →  >= 1.2, < 2.0
+spree_core 6.0.4 : ~> 1.2   →  >= 1.2, < 2.0
+intersection     : ~> 1.2   →  the 2.x line cannot be selected at all
+```
+
+The first patched releases are `2.0.1` (GHSA-v99p) and `2.0.3` (GHSA-jm85). Both sit outside the intersection, so **no resolvable version is both installable and patched**. Editing `Gemfile.lock` alone cannot help either: Bundler re-resolves from the declared requirements and raises, so a frozen `bundle install` fails the build.
+
+**Therefore, if Spree ever widens its range, the work is not finished.** Three things would each still need checking separately:
+
+1. **Empire's own line must move too.** Widening only Spree's gemspec leaves `server/Gemfile:30` still pinning `~> 1.2`, and the intersection stays 1.x.
+2. **`ruby-vips` must stay declared explicitly.** `image_processing` 1.x depends on both `mini_magick` and `ruby-vips`; the 2.x line changes that dependency set. Rails 8.1's Vips transformer still requires `vips` to be loadable, so the upgrade is only safe if `ruby-vips` is an explicit dependency rather than an inherited one.
+3. **The whole lockfile must be re-resolved and re-tested.** The upgrade touches `mini_magick`, `ruby-vips`, image_processing's own API, and the transformer contract; every media path in `docs/SECURITY.md` and in `server/spec/` would need to be re-run, not just `bundle-audit`.
+
+**What this document does not claim.** It makes no statement about which future Spree release will widen the range. No released Spree does today. Nothing here should be read as a prediction about 6.1, 7.x, or an unreleased branch.
+
+Repository limits for this phase: Spree stays at exactly `6.0.4`, Spree's gems are not forked or patched in-tree, and Rails and Ruby are not upgraded. Under those limits the dependency cannot move.
+
+`bundler-audit` is **not** silenced: there is no ignore file, no `--ignore` flag, and no suppression in CI. The job fails visibly on exactly these two findings.
 
 #### What was actually traced (not assumed)
 

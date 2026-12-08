@@ -23,25 +23,25 @@ Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**.
 6. `rubocop app spec` (offenses fail)
 7. `brakeman` (warnings fail) and `bundle-audit` (advisories fail)
 
-Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), `spec/models/spree/image_processing_exposure_spec.rb` and `spec/requests/active_storage_representations_spec.rb` (the image-processing exposure analysis described in `docs/SECURITY.md`), plus Spree's agent-tools contract spec. The whole suite is green in the run cited above.
+Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), `spec/models/spree/image_processing_exposure_spec.rb` (the image-processing exposure analysis described in `docs/SECURITY.md`: the `#apply` dispatch, Spree's config-only transformations, the resolved vips processor, and the media write schema asserted **separately for `create` and `update`** through `Admin::MediaController.request_params_schema`), and `spec/requests/active_storage_representations_spec.rb` (all four representation routes — **redirect and proxy**, each with a signed key that renders and a forged key that must 404, plus a forged blob id), plus Spree's agent-tools contract spec. The suite was green (47 examples, 0 failures) at `8377f98`. The expanded coverage described here — `create`/`update` schema assertions, the proxy route, the forged-blob-id case — is newer than that run and is reported in the PR comment only once a run for its own commit has finished.
 
-### Ruby 4.0.10 security patch and image-processing audit — evidence
+### Ruby 4.0.10 security patch and image-processing audit — evidence (@ `8377f98`)
 
-Every row below was re-run at commit `a69f7b5`, so the table describes one tree rather than a mixture of runs. That is the last commit in which the application code and specs changed; `e4e2bbc` and later only edit this document, so no code is newer than the runs cited. Permalinks:
+Every row below comes from the runs for commit **`8377f98`**, so the table describes one tree rather than a mixture of runs. These runs predate the current round of changes (schema create/update coverage, the proxy route, the SECURITY/CI comment corrections); those are recorded separately below rather than folded into this table. Permalinks:
 
 | Check | Status | Evidence |
 |---|---|---|
-| Ruby interpreter is 4.0.10 in the backend job | **PASS** | [Backend CI run 47866880860](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47866880860), step 13 *Enforce the patched Ruby runtime* — fails the job unless `RUBY_VERSION` equals `server/.ruby-version` **and** is `>= 4.0.10` |
+| Ruby interpreter is 4.0.10 in the backend job | **PASS** | [Backend CI run 47868810145](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47868810145), step 13 *Enforce the patched Ruby runtime* — fails the job unless `RUBY_VERSION` equals `server/.ruby-version` **and** is `>= 4.0.10` |
 | Frozen install / `bundle check` | **PASS** | same run, step 6 *Locked dependency check* |
 | RuboCop | **PASS** | same run, step 7 |
 | migrations, migration status, schema drift | **PASS** | same run, steps 8–10 (no schema change) |
 | seed + idempotence | **PASS** | same run, steps 11–12 |
 | runtime boot proof (Spree 6.0.4) | **PASS** | same run, step 14 — emits `spree_pinned` |
-| RSpec, whole suite | **PASS** | same run, step 15 — 47 examples, 0 failures, including the new image-processing exposure spec and the representation-URL request spec |
-| Brakeman — no Ruby2Shell / CVE-2026-132825 | **PASS** | same run, step 18 (Brakeman 8.1.1, the release that adds the check) |
+| RSpec, whole suite | **PASS** | same run, step 15 — 47 examples, 0 failures, including the image-processing exposure spec and the representation-URL request spec **as they stood at `8377f98`** |
+| Brakeman — no Ruby2Shell / CVE-2026-132825 | **PASS** | same run, step 18 (Brakeman 8.1.1, the release that adds the check). Scope: Brakeman reads the `.ruby-version` **file**, not the running interpreter — see `docs/SECURITY.md` |
 | bundle-audit | **FAIL (expected, upstream-blocked)** | same run, step 19 — advisory db `682e784`, 1431 advisories; the only two findings are `image_processing` 1.14.0 GHSA-jm85-wxjw-3vv5 and GHSA-v99p-m5vm-fqqc. Both Critical. Not ignored, not suppressed. Down from 7 advisories on the base commit. See `docs/SECURITY.md` — **OPEN, CEO decision required.** |
-| storefront lint / typecheck / build, dashboards | **PASS** | [Frontend CI run 47866881111](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47866881111) |
-| Docker dev stack + Playwright E2E | **PASS** | [E2E CI run 47866880892](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47866880892), job `browser` |
+| storefront lint / typecheck / build, dashboards | **PASS** | [Frontend CI run 47868809865](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47868809865) |
+| Docker dev stack + Playwright E2E | **PASS** | [E2E CI run 47868810130](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47868810130), job `browser` |
 | dev image runs Ruby >= 4.0.10 | **PASS** | same run, job `browser`, step *Development image runs the patched Ruby* |
 | production image build + smoke (Ruby >= 4.0.10, Spree 6.0.4, COD, 34 provinces, no demo leak) | **PASS** | same run, job `production-image` |
 

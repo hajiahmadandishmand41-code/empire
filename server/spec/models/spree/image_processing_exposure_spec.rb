@@ -101,22 +101,64 @@ RSpec.describe 'Image processing exposure', type: :model do
   end
 
   describe 'what a client may write on a media row' do
-    it 'exposes no processing operation or option' do
-      # The schema Spree vets media writes with, resolved the way the controller
-      # resolves it. `attachment`, `signed_id` and `url` are transport the
-      # controller adds on top; none of them names an operation.
-      schema = Spree::Api::V3::MediaRequestSchema.definition
-      permit_list = schema.permit_list(:create)
-      passed = permit_list.flat_map do |entry|
+    # Resolved through the controller, not the bare request schema: the admin
+    # media controller is what actually builds the `params.permit` list, and it
+    # adds the transport fields (`attachment`, `url`, `signed_id`,
+    # `source_media_id`, `variant_ids`) on top of `MediaRequestSchema`.
+    let(:controller_class) { Spree::Api::V3::Admin::MediaController }
+    let(:processing_names) do
+      %w[resize_to_limit resize_to_fill saver loader convert operation
+         strip quality crop transformation branch format]
+    end
+
+    def permitted_names(action)
+      controller_class.request_params_schema(action).permit_list(action).flat_map do |entry|
         entry.is_a?(Hash) ? entry.keys : [entry]
       end.map(&:to_s)
+    end
 
-      expect(passed).to contain_exactly('alt', 'position', 'media_type', 'external_video_url',
-                                        'poster_signed_id', 'focal_point_x', 'focal_point_y')
+    it 'accepts only declared, non-processing fields on create' do
+      names = permitted_names(:create)
 
-      processing_names = %w[resize_to_limit resize_to_fill saver loader convert operation
-                            strip quality crop transformation branch format]
-      expect(passed & processing_names).to be_empty
+      # Transport the controller adds, plus the merchandising metadata Spree
+      # declares. Nothing here names an image operation or option.
+      expect(names).to contain_exactly(
+        'alt', 'position', 'media_type', 'external_video_url', 'poster_signed_id',
+        'focal_point_x', 'focal_point_y',
+        'attachment', 'url', 'signed_id', 'source_media_id', 'variant_ids'
+      )
+      expect(names & processing_names).to be_empty
+    end
+
+    it 'accepts only declared, non-processing fields on update' do
+      names = permitted_names(:update)
+
+      # `create`-only transport (`url`, `signed_id`, `source_media_id`) drops
+      # out on update; an update keeps its existing file. The processing
+      # surface must stay just as closed as on create.
+      expect(names).to contain_exactly(
+        'alt', 'position', 'media_type', 'external_video_url', 'poster_signed_id',
+        'focal_point_x', 'focal_point_y', 'attachment', 'variant_ids'
+      )
+      expect(names & processing_names).to be_empty
+    end
+
+    it 'narrows update relative to create rather than widening it' do
+      create_only = permitted_names(:create) - permitted_names(:update)
+
+      expect(create_only).to contain_exactly('url', 'signed_id', 'source_media_id')
+      expect(permitted_names(:update) - permitted_names(:create)).to be_empty
+    end
+
+    it 'drops a processing parameter sent alongside a real media write' do
+      # The behaviour that matters: an unknown key is not permitted at all, so
+      # it never reaches the model or any later processing step.
+      permitted = permitted_names(:create)
+      submitted = { alt: 'Front view', resize_to_limit: [10, 10], saver: { quality: 1 } }
+
+      kept = submitted.keys.map(&:to_s) & permitted
+
+      expect(kept).to eq(['alt'])
     end
   end
 end
