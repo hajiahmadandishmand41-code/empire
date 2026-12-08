@@ -111,7 +111,7 @@ The whole analysis rests on one question: can a client choose an operation name,
 | Google data feed | `spree/core/app/presenters/spree/data_feeds/google_presenter.rb:119` | literal `:xlarge` | not reachable |
 | File upload | `POST /api/v3/admin/files` → `Spree::FileUpload` | filename, content type, byte size, checksum, visibility, file only. Marcel sniffs the bytes and content types are allowlisted; no processing field exists | not reachable |
 | Media writes | `MediaRequestSchema` | `alt`, `position`, `media_type`, `external_video_url`, `poster_signed_id`, `focal_point_x`, `focal_point_y` | not reachable |
-| Representation URLs | `/rails/active_storage/representations/:signed_blob_id/:variation_key` | `variation_key` is verified by `ActiveStorage.verifier` with `purpose: :variation`; a key this app did not sign raises `InvalidSignature` and the controller answers `404` | not reachable |
+| Representation URLs — all **three** routes `/rails/active_storage/representations/{redirect/,proxy/,}:signed_blob_id/:variation_key` | `variation_key` is verified by `ActiveStorage.verifier` with `purpose: :variation`. A key this app did not sign — including a genuine key whose payload was altered while keeping its signature — raises `InvalidSignature` and the controller answers `404` **before** `.processed` is called | not reachable |
 | Empire host code | `server/app`, `server/config/routes.rb` | no media controller, no route, and no permitted-attribute override exists | not reachable |
 
 Two facts the evidence adds:
