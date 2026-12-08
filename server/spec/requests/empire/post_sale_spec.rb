@@ -114,7 +114,7 @@ RSpec.describe 'Empire post-sale seam', type: :request do
   end
 
   describe 'GET /api/v3/store/empire/post_sale_reasons' do
-    it 'lists only this store's active reasons' do
+    it "lists only this store's active reasons" do
       mine = create(:return_reason, store: empire_store, name: 'Wrong size', active: true)
       create(:return_reason, store: empire_store, name: 'Retired reason', active: false)
       claim_reason = create(:claim_reason, store: empire_store, name: 'Arrived damaged', active: true)
