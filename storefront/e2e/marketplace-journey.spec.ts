@@ -20,7 +20,14 @@ async function call(method: string, path: string, options: { token?: string; sel
     try {
       body = JSON.parse(text);
     } catch {
-      throw new Error(`${method} ${path}: expected JSON, got HTTP ${response.status} and a non-JSON body: ${text.slice(0, 800)}`);
+      // A route that does not exist is answered by Rails' error page before any
+      // API controller runs, so a routing 404 legitimately carries HTML. Any
+      // other non-JSON body is a crashed request and must name itself.
+      if (response.status === 404 && /<!DOCTYPE html>/i.test(text)) {
+        body = null;
+      } else {
+        throw new Error(`${method} ${path}: expected JSON, got HTTP ${response.status} and a non-JSON body: ${text.slice(0, 800)}`);
+      }
     }
   }
   if (response.status !== (options.status ?? 200)) throw new Error(`${method} ${path}: expected ${options.status ?? 200}, got ${response.status}: ${text.slice(0, 1200)}`);
