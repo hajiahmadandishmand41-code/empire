@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # check=error=true
-ARG RUBY_VERSION=4.0.9
+ARG RUBY_VERSION=4.0.10
 ARG NODE_VERSION=22
 
 # Build context is the repository root in both Compose files. The Rails app,

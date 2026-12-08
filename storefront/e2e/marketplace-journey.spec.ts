@@ -87,6 +87,40 @@ test("full marketplace and B2B journey against the live Backend", async () => {
   expect(adminOrder.payment_status).toBe("paid");
   expect(Number(adminOrder.commission_total)).toBeGreaterThan(0);
 
+  // Post-sale: the buyer opens a return and a claim through Spree's own Store
+  // API, naming the fulfillment-item ids Empire publishes. The Store API
+  // publishes only a line-item manifest, so this proves the seam is what makes
+  // buyer self-service possible — and that no Empire write route exists.
+  // A single-seller completion leaves the placed order carrying the cart's own
+  // token, which is the `X-Spree-Token` a guest checkout already holds. No
+  // endpoint serializes it back, so the token is taken from where the client
+  // got it — exactly as the storefront does.
+  const orderToken = cartToken;
+  const postSale = await store("GET", `/empire/orders/${order.id}/fulfillment_items`, { token: buyerToken, cartToken: orderToken });
+  expect(postSale.meta.order_id).toBe(order.id);
+  const returnable = postSale.data.find((unit: any) => unit.returnable_quantity > 0);
+  expect(returnable).toBeTruthy();
+  const reasons = await store("GET", "/empire/post_sale_reasons", { token: buyerToken, cartToken: orderToken });
+  expect(Array.isArray(reasons.data.returns)).toBe(true);
+  expect(Array.isArray(reasons.data.claims)).toBe(true);
+  // A stranger's order is a 404, not a list: seller data isolation applies to
+  // post-sale reads too.
+  const otherBuyer = await store("POST", "/customers", { body: { email: `journey.intruder.${run}@empire.test`, password: "JourneyIntruder123!", password_confirmation: "JourneyIntruder123!" }, status: 201 });
+  await store("GET", `/empire/orders/${order.id}/fulfillment_items`, { token: otherBuyer.token, cartToken: orderToken, status: 404 });
+  const openedReturn = await store("POST", `/orders/${order.id}/returns`, { token: buyerToken, cartToken: orderToken, body: { items: [{ fulfillment_item_id: returnable.id, quantity: 1 }] }, status: 201 });
+  expect(openedReturn.number).toBeTruthy();
+  expect(openedReturn.status).toBe("requested");
+  const listedReturns = await store("GET", `/orders/${order.id}/returns?expand=return_line_items`, { token: buyerToken, cartToken: orderToken });
+  expect(listedReturns.data.map((row: any) => row.id)).toContain(openedReturn.id);
+  const lineItemId = returnable.line_item_id as string;
+  const openedClaim = await store("POST", `/orders/${order.id}/claims`, { token: buyerToken, cartToken: orderToken, body: { items: [{ line_item_id: lineItemId, quantity: 1, description: "کارتن در تحویل آسیب دیده بود" }] }, status: 201 });
+  expect(openedClaim.status).toBe("open");
+  const openedClaimView = await store("GET", `/orders/${order.id}/claims?expand=claim_line_items`, { token: buyerToken, cartToken: orderToken });
+  expect(openedClaimView.data.map((row: any) => row.id)).toContain(openedClaim.id);
+  // Empire exposes reads only; a write path would be a second implementation
+  // of a workflow Spree already owns.
+  await store("POST", `/empire/orders/${order.id}/returns`, { token: buyerToken, body: {}, status: 404 });
+
   // Native ledger credits the seller; seller requests review; only staff approves.
   await expect.poll(async () => {
     const balances = await seller("GET", "/balances", sellerToken, sellerId);

@@ -8,7 +8,7 @@ Empire is a multi-vendor e-commerce platform built on **Spree Commerce 6.0.4** (
 
 | Directory | Description | Technology |
 |-----------|-------------|------------|
-| `server/` | Spree API backend + Empire domain (RFQ, quotes, payout review, COD, geography) | Ruby 4.0.9, Rails ~> 8.1.2, Spree = 6.0.4, PostgreSQL 18 |
+| `server/` | Spree API backend + Empire domain (RFQ, quotes, payout review, COD, geography) | Ruby 4.0.10, Rails ~> 8.1.2, Spree = 6.0.4, PostgreSQL 18 |
 | `storefront/` | Customer storefront + Empire staff pages (payout review, RFQ) | Next.js 16.4.6, React 19.3, TypeScript, Tailwind 4 |
 | `apps/dashboard`, `apps/seller-dashboard` | Spree 6.0.4 React admin/seller starters (built + contract-tested in CI) | Vite, React, TypeScript, Biome, Vitest |
 | `docs/` | Architecture, feature matrix, marketplace, B2B, payments, shipping, localization, security, testing, deployment, limitations | Markdown |
@@ -22,7 +22,7 @@ Empire is a multi-vendor e-commerce platform built on **Spree Commerce 6.0.4** (
 | Component | Version / source |
 |-----------|------------------|
 | Spree | `= 6.0.4` (official gems; pinned in `Gemfile` **and** `Gemfile.lock`) |
-| Ruby | `4.0.9` (`.ruby-version`) |
+| Ruby | `4.0.10` (`.ruby-version`) |
 | Rails | `~> 8.1.2` |
 | Storefront | Next.js 16.4.6 + React 19.3 + TypeScript + Tailwind 4 |
 | Database | PostgreSQL 18 |

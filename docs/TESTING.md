@@ -13,7 +13,7 @@ Checks: storefront locale key parity (140 keys), Dari script / no stray Latin, P
 
 ## Backend (RSpec) — CI / Docker only
 
-Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**. They run in `.github/workflows/backend-ci.yml` on Ubuntu with PostgreSQL 18 and Ruby 4.0.9:
+Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**. They run in `.github/workflows/backend-ci.yml` on Ubuntu with PostgreSQL 18 and Ruby 4.0.10:
 
 1. `bundle install` (frozen; Gemfile and lock must agree on `= 6.0.4`)
 2. `bin/rails db:create db:migrate` + migration status
