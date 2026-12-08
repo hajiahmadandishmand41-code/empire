@@ -24,3 +24,6 @@ If skills are not automatically selected, read their `SKILL.md` files directly. 
 - Do not commit directly to `main`, merge PRs or deploy production without explicit CEO approval.
 - Run real tests and report PASS, FAIL, NOT RUN or BLOCKED honestly.
 - Never expose secrets or private customer/seller data.
+
+## Supplemental Spree 6 reference library
+For task-relevant Spree-specific implementation details, consult `.agents/skills/empire-agent-router/SKILL.md` and the referenced canonical skills under `.agents/skills/`. Keep the required Empire skills above loaded for every coding task. The router is supplemental; root `AGENTS.md`, the nearest nested `AGENTS.md`, the pinned Spree version and explicit CEO decisions remain authoritative.
