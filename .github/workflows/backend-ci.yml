@@ -121,9 +121,25 @@ jobs:
         run: bash ../scripts/ci-run.sh bin/rails db:seed
       - name: Verify seed idempotence
         run: bash ../scripts/ci-run.sh bin/rails db:seed
+      - name: Enforce the patched Ruby runtime
+        # The Ruby2Shell fix (CVE-2026-132825) landed in 4.0.10. This step is the
+        # evidence that the *live interpreter* is patched: it reads RUBY_VERSION
+        # and fails unless it matches server/.ruby-version and is >= 4.0.10.
+        #
+        # Brakeman is NOT evidence of that, and this step exists partly because
+        # it is easy to mistake it for evidence. Brakeman's Ruby2Shell check
+        # (`Brakeman::CheckRuby2Shell`) reads `tracker.config.ruby_version`,
+        # which `Brakeman::Scanner#process_config` sets from the contents of the
+        # project's `.ruby-version` **file** (`lib/brakeman/scanner.rb`). It
+        # never calls `RUBY_VERSION` on the interpreter running the scan. So a
+        # green Brakeman run proves what `.ruby-version` says, which is why that
+        # file must stay correct — but it says nothing about which Ruby actually
+        # booted. Only this step does.
+        run: |
+          bash ../scripts/ci-run.sh ruby -e 'expected = File.read(File.expand_path("server/.ruby-version", Dir.pwd + "/..")).strip; actual = RUBY_VERSION; abort "Ruby #{actual} does not match .ruby-version #{expected}: the vulnerability patch is not in effect" unless actual == expected; abort "Ruby #{actual} is below the CVE-2026-132825 fix (4.0.10)" if Gem::Version.new(actual) < Gem::Version.new("4.0.10"); puts "Ruby #{actual} matches .ruby-version and includes the CVE-2026-132825 fix"'
       - name: Runtime boot and Empire extension proof
         run: |
-          bash ../scripts/ci-run.sh bin/rails runner 'puts({ruby: RUBY_VERSION, rails: Rails.version, spree: Spree.version, database: ActiveRecord::Base.connection.select_value("SELECT current_database()"), provinces: Empire::Province.count, cod: Empire::CashOnDelivery.count, routes: Rails.application.routes.routes.size}.to_json)'
+          bash ../scripts/ci-run.sh bin/rails runner 'version = {ruby: RUBY_VERSION, rails: Rails.version, spree: Spree.version}; puts(version.merge(spree_pinned: version[:spree] == "6.0.4", database: ActiveRecord::Base.connection.select_value("SELECT current_database()"), provinces: Empire::Province.count, cod: Empire::CashOnDelivery.count, routes: Rails.application.routes.routes.size).to_json)'
       - name: RSpec
         env:
           COVERAGE: 'true'
@@ -145,6 +161,9 @@ jobs:
         run: |
           node -e "const fs=require('fs');const p='tmp/rspec.log';if(fs.existsSync(p)){const s=fs.readFileSync(p,'utf8').slice(0,3300);console.log('::error title=RSpec failed (head)::'+s.replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'))}"
       - name: Brakeman (warnings fail the job)
+        # Scans the codebase, including the `.ruby-version` file for its
+        # Ruby2Shell check. It does not inspect the running interpreter; the
+        # "Enforce the patched Ruby runtime" step above is what proves that.
         run: bash ../scripts/ci-run.sh bundle exec brakeman --no-pager -q
       - name: Bundle Audit (advisories fail the job)
         run: bash ../scripts/ci-run.sh bundle exec bundle-audit check --update
