@@ -27,7 +27,7 @@ module Api
                 return render_error(code: 'quote_unavailable', message: I18n.t('empire.quote_unavailable'), status: :unprocessable_content)
               end
 
-              quote = ::Empire::Quote.create!(rfq: rfq, seller: current_seller,
+              quote = ::Empire::Quote.create!(rfq: rfq, seller: current_seller, currency: rfq.currency,
                                               amount: params[:amount], notes: params[:notes])
               rfq.update!(status: :quoted) if rfq.open?
             end

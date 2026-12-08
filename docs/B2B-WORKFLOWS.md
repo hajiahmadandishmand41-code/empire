@@ -19,8 +19,8 @@ Company accounts, catalogs, price lists, volume pricing, MOQ and PO numbers are 
 
 Tables: `empire_rfqs`, `empire_quotes`. Models validate store/company/variant/seller references and company membership.
 
-1. **Buyer creates RFQ**: `POST /api/v3/store/empire/rfqs` (title, requested_quantity, optional company_id/variant_id/seller_id, budget_min/max, currency, expires_at). Status `open`.
-2. **Seller quotes**: `POST /api/v3/seller/empire/quotes` (rfq_id, amount, notes). RFQ moves to `quoted`; quotes are scoped to the seller's store.
+1. **Buyer creates RFQ**: `POST /api/v3/store/empire/rfqs` (title, requested_quantity, optional company_id/variant_id/seller_id, budget_min/max, expires_at). Status `open`. The backend snapshots the store's default currency; client-supplied currency is ignored.
+2. **Seller quotes**: `POST /api/v3/seller/empire/quotes` (rfq_id, amount, notes). RFQ moves to `quoted`; quotes are scoped to the seller's store and use the RFQ's recorded currency, even if the store default changes later.
 3. **Buyer accepts**: `POST /api/v3/store/empire/rfqs/:id/quotes/:quote_id/accept` (`Empire::AcceptQuote`). RFQ becomes `accepted`; the chosen quote is accepted and competing quotes are rejected. Acceptance is locked against concurrent reviews.
 4. Admin can list RFQs: `GET /api/v3/admin/empire/rfqs`.
 
