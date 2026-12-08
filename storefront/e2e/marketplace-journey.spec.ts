@@ -12,7 +12,17 @@ async function call(method: string, path: string, options: { token?: string; sel
   if (options.cartToken) headers["X-Spree-Token"] = options.cartToken;
   const response = await fetch(`${api}${path}`, { method, headers, body: options.body === undefined ? undefined : JSON.stringify(options.body), signal: AbortSignal.timeout(20000) });
   const text = await response.text();
-  const body = text ? JSON.parse(text) : null;
+  // A non-JSON body is not a payload to assert on — it is a crashed request, and
+  // saying which one and with what status is the only way to diagnose it from a
+  // CI annotation, where the artifact logs cannot be downloaded.
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new Error(`${method} ${path}: expected JSON, got HTTP ${response.status} and a non-JSON body: ${text.slice(0, 800)}`);
+    }
+  }
   if (response.status !== (options.status ?? 200)) throw new Error(`${method} ${path}: expected ${options.status ?? 200}, got ${response.status}: ${text.slice(0, 1200)}`);
   return body;
 }
