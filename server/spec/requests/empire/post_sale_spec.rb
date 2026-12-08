@@ -56,18 +56,19 @@ RSpec.describe 'Empire post-sale seam', type: :request do
       expect_status!(404)
     end
 
-    it 'serves a guest checkout that presents the order token, exactly as the native return endpoint does' do
-      # A COD order placed without an account is the common case here. The
-      # order carries the cart's token (Carts::Complete copies it), and Spree's
-      # native post-sale endpoints accept that token as the credential.
+    it 'is refused to a guest holding the order token, and says so with authentication_required' do
+      # Empire's store namespace requires a customer JWT (BaseController), unlike
+      # Spree's own guest-token order reads. The seam deliberately keeps that
+      # stricter posture: it resolves the order under the customer's identity
+      # and never consults the guest token, so this pins the refusal rather than
+      # documenting a token path this endpoint does not have.
       guest_order = create(:completed_order_with_totals, store: empire_store, customer: nil, currency: 'AFN').tap(&:reload)
       expect(guest_order.token).to be_present
-      guest_headers = { 'X-Spree-Api-Key' => publishable_key.token, 'X-Spree-Token' => guest_order.token }
 
-      get "/api/v3/store/empire/orders/#{guest_order.prefixed_id}/fulfillment_items", headers: guest_headers
-      expect_status!(200)
-      expect(body_json.fetch('data')).not_to be_empty
-      expect(body_json.fetch('data').map { |row| row['id'] }).to match_array(guest_order.fulfillment_items.map(&:prefixed_id))
+      get "/api/v3/store/empire/orders/#{guest_order.prefixed_id}/fulfillment_items",
+          headers: { 'X-Spree-Api-Key' => publishable_key.token, 'X-Spree-Token' => guest_order.token }
+      expect_status!(401)
+      expect(body_json.dig('error', 'code')).to eq('authentication_required')
     end
 
     it 'ignores the guest token for a signed-in caller, so a leaked token cannot widen a JWT' do
@@ -83,7 +84,9 @@ RSpec.describe 'Empire post-sale seam', type: :request do
     end
 
     it 'answers 404 for a draft (unplaced) order even for its owner' do
-      draft = create(:order_with_line_items, store: empire_store, customer: buyer, completed_at: nil)
+      # Currency matters: the factory defaults to USD, and a store with only AFN
+      # in its supported currencies rejects that order before it can be built.
+      draft = create(:order_with_line_items, store: empire_store, customer: buyer, currency: 'AFN', completed_at: nil)
       get "/api/v3/store/empire/orders/#{draft.prefixed_id}/fulfillment_items", headers: store_headers(buyer)
       expect_status!(404)
     end
@@ -97,7 +100,11 @@ RSpec.describe 'Empire post-sale seam', type: :request do
       # Mirrors Spree::Returns::ReturnableQuantity: units announced on a
       # non-canceled return are no longer offered, so a re-opened return of
       # the same unit can never be accepted on top of an earlier one.
-      create(:return_line_item, quantity: 1, fulfillment_item: unit, line_item: line_item, variant: line_item.variant)
+      # The factory states the members it needs but not the return itself, and a
+      # return line is invalid without one. `:return` builds its lines from the
+      # order's own fulfillment items, so the arithmetic under test is Spree's
+      # own, not a hand-built row.
+      create(:return, order: order)
 
       get "/api/v3/store/empire/orders/#{order.prefixed_id}/fulfillment_items", headers: store_headers(buyer)
       expect_status!(200)

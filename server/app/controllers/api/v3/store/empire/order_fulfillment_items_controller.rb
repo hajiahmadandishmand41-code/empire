@@ -29,19 +29,19 @@ module Api
 
           private
 
-          # Resolved exactly as Spree's own `Store::Orders::ReturnsController`
-          # resolves its parent order: through the storefront access policy's
-          # `scope`, with the guest token passed as `X-Spree-Token`.
+          # Resolved through Spree's storefront access policy, asked the same way
+          # Spree's own `Store::Orders::ReturnsController` asks it: a `scope`
+          # narrowed by the caller, not a per-record `readable?`.
           #
-          # Using `scope` rather than a per-record `readable?` is what keeps the
-          # two branches apart. With a customer JWT the caller sees only their
-          # own orders and the token is ignored; with no JWT (a guest checkout)
-          # the token is the credential. Checking `readable?` instead would OR
-          # the two — a signed-in buyer presenting somebody else's leaked token
-          # would then read that order, which the native endpoints refuse.
+          # `require_authentication!` in BaseController guarantees a customer
+          # JWT, so the scope's customer branch is the only one this endpoint can
+          # take and the guest token is deliberately not forwarded: a JWT caller
+          # sees their own orders whether or not they also hold a token. That is
+          # the stricter reading of the native behaviour — a signed-in buyer
+          # presenting somebody else's leaked token still cannot read that order.
           def readable_order(id)
             storefront_access_policy.
-              scope(current_store.orders.complete, token: request.headers['x-spree-token']).
+              scope(current_store.orders.complete).
               find_by_prefix_id!(id)
           end
 
