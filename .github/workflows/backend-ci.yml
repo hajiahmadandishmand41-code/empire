@@ -130,6 +130,13 @@ jobs:
         run: |
           set -euo pipefail
           bundle exec rspec --format progress --format RspecJunitFormatter --out tmp/rspec.xml 2>&1 | tee tmp/rspec.log
+      - name: Publish the RSpec tally
+        # Artifacts cannot be downloaded from the sandbox this project is
+        # reviewed in, and "the step was green" is weaker evidence than the
+        # count. A warning annotation makes the number part of the run itself.
+        if: always()
+        run: |
+          node -e "const fs=require('fs');const p='tmp/rspec.log';if(fs.existsSync(p)){const m=fs.readFileSync(p,'utf8').match(/^\\d+ examples?, .*$/m);if(m)console.log('::warning title=RSpec tally::'+m[0])}"
       - name: Surface RSpec failure details
         if: failure()
         run: node ../scripts/annotate-log.mjs tmp/rspec.log "RSpec failed"
