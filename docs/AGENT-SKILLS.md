@@ -31,6 +31,12 @@ This repository ships project-scoped Agent Skills in `.agents/skills/`. The same
 - GitHub Copilot: canonical files under `.agents/skills/` (repository skills supported in this location).
 - Claude Code: mirrored files under `.claude/skills/` so project skills are found by its native discovery path. Keep each mirror byte-for-byte synchronized with the canonical `.agents/skills/` file.
 
+## Host-specific discovery
+
+- Codex: canonical files under `.agents/skills/`.
+- GitHub Copilot: canonical files under `.agents/skills/`.
+- Claude Code: mirrored files under `.claude/skills/` for its native project-skill discovery path. Keep each mirror byte-for-byte synchronized with the canonical `.agents/skills/` file.
+
 ## Compatibility and limitations
 
 - Codex discovers repository skills under `.agents/skills/`.
