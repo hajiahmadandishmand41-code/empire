@@ -23,26 +23,29 @@ Sandbox has no Ruby/PostgreSQL/Docker, so backend specs are **NOT RUN locally**.
 6. `rubocop app spec` (offenses fail)
 7. `brakeman` (warnings fail) and `bundle-audit` (advisories fail)
 
-Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), `spec/models/spree/image_processing_exposure_spec.rb` (the image-processing exposure analysis described in `docs/SECURITY.md`: the `#apply` dispatch, Spree's config-only transformations, the resolved vips processor, and the media write schema asserted **separately for `create` and `update`** through `Admin::MediaController.request_params_schema`), and `spec/requests/active_storage_representations_spec.rb` (all four representation routes — **redirect and proxy**, each with a signed key that renders and a forged key that must 404, plus a forged blob id), plus Spree's agent-tools contract spec. The suite was green (47 examples, 0 failures) at `8377f98`. The expanded coverage described here — `create`/`update` schema assertions, the proxy route, the forged-blob-id case — is newer than that run and is reported in the PR comment only once a run for its own commit has finished.
+Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accept quote, review payout), `spec/requests/empire/security_spec.rb` (auth, seller isolation, company scoping, payout review), `spec/requests/empire/post_sale_spec.rb` (fulfillment-item and reason reads, order scoping, and the proof that Empire adds no post-sale write route), `spec/requests/empire/api_quality_spec.rb` (all six collection endpoints, pagination defaults/limits/malformed and out-of-range inputs, empty collections, seller isolation, preserved payload fields, and SELECT-count guards for eager loading), `spec/models/spree/image_processing_exposure_spec.rb` (the image-processing exposure analysis described in `docs/SECURITY.md`: the `#apply` dispatch, Spree's config-only transformations, the resolved vips processor, and the media write schema asserted **separately for `create` and `update`** through `Admin::MediaController.request_params_schema`), and `spec/requests/active_storage_representations_spec.rb` (all four representation routes — **redirect and proxy**, each with a signed key that renders and a forged key that must 404, plus a forged blob id), plus Spree's agent-tools contract spec. The whole suite is green at the branch head (`ac152ea`): **67 examples, 0 failures**, including the 13 examples from the new post-sale spec.
 
-### Ruby 4.0.10 security patch and image-processing audit — evidence (@ `8377f98`)
+### Ruby 4.0.10 security patch, post-sale stage, and image-processing audit — evidence (@ `ac152ea`)
 
-Every row below comes from the runs for commit **`8377f98`**, so the table describes one tree rather than a mixture of runs. These runs predate the current round of changes (schema create/update coverage, the proxy route, the SECURITY/CI comment corrections); those are recorded separately below rather than folded into this table. Permalinks:
+Every row below comes from the runs for commit **`ac152ea`** — the branch head, merged
+with current `main` (`7d1ca53`) — so the table describes one tree rather than a mixture
+of runs. Permalinks:
 
 | Check | Status | Evidence |
 |---|---|---|
-| Ruby interpreter is 4.0.10 in the backend job | **PASS** | [Backend CI run 47868810145](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47868810145), step 13 *Enforce the patched Ruby runtime* — fails the job unless `RUBY_VERSION` equals `server/.ruby-version` **and** is `>= 4.0.10` |
-| Frozen install / `bundle check` | **PASS** | same run, step 6 *Locked dependency check* |
-| RuboCop | **PASS** | same run, step 7 |
-| migrations, migration status, schema drift | **PASS** | same run, steps 8–10 (no schema change) |
-| seed + idempotence | **PASS** | same run, steps 11–12 |
-| runtime boot proof (Spree 6.0.4) | **PASS** | same run, step 14 — emits `spree_pinned` |
-| RSpec, whole suite | **PASS** | same run, step 15 — 47 examples, 0 failures, including the image-processing exposure spec and the representation-URL request spec **as they stood at `8377f98`** |
-| Brakeman — no Ruby2Shell / CVE-2026-132825 | **PASS** | same run, step 18 (Brakeman 8.1.1, the release that adds the check). Scope: Brakeman reads the `.ruby-version` **file**, not the running interpreter — see `docs/SECURITY.md` |
-| bundle-audit | **FAIL (expected, upstream-blocked)** | same run, step 19 — advisory db `682e784`, 1431 advisories; the only two findings are `image_processing` 1.14.0 GHSA-jm85-wxjw-3vv5 and GHSA-v99p-m5vm-fqqc. Both Critical. Not ignored, not suppressed. Down from 7 advisories on the base commit. See `docs/SECURITY.md` — **OPEN, CEO decision required.** |
-| storefront lint / typecheck / build, dashboards | **PASS** | [Frontend CI run 47868809865](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47868809865) |
-| Docker dev stack + Playwright E2E | **PASS** | [E2E CI run 47868810130](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/47868810130), job `browser` |
-| dev image runs Ruby >= 4.0.10 | **PASS** | same run, job `browser`, step *Development image runs the patched Ruby* |
+| Ruby interpreter is 4.0.10 in the backend job | **PASS** | [Backend CI run 48010799714](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48010799714), step *Enforce the patched Ruby runtime* — fails the job unless `RUBY_VERSION` equals `server/.ruby-version` **and** is `>= 4.0.10` |
+| Frozen install / `bundle check` | **PASS** | same run, step *Locked dependency check* |
+| RuboCop | **PASS** | same run |
+| migrations, migration status, schema drift | **PASS** | same run |
+| seed + idempotence | **PASS** | same run |
+| runtime boot proof (Spree 6.0.4) | **PASS** | same run — emits `spree_pinned` |
+| RSpec, whole suite | **PASS** | same run, annotation `RSpec tally` — **67 examples, 0 failures**, including the image-processing exposure spec, the representation-URL request spec and the 13 post-sale examples |
+| Brakeman — no Ruby2Shell / CVE-2026-132825 | **PASS** | same run (Brakeman 8.1.1, the release that adds the check). Scope: Brakeman reads the `.ruby-version` **file**, not the running interpreter — see `docs/SECURITY.md` |
+| audit-exception gate | **PASS** | same run, step *Verify the audit exceptions are justified and unexpired* — `scripts/audit-exceptions.mjs` fails on a missing justification, a missing owner, an expired `review_by`, an id justified but absent from `ignore:`, or an id in `ignore:` with no reviewed entry |
+| bundle-audit | **PASS (documented, expiring exception)** | same run, step *Bundle Audit* — `--config ../.bundler-audit.yml`. The only suppressed findings are `image_processing` 1.14.0 GHSA-jm85-wxjw-3vv5 and GHSA-v99p-m5vm-fqqc (both Critical, unfixable while `spree_core` pins `image_processing '~> 1.2'`). Any other advisory still fails the job. Accepted 2026-12-08, **review by 2027-03-08** — see `docs/SECURITY.md` |
+| storefront lint / typecheck / build, dashboards | **PASS** | [Frontend CI run 48010799663](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48010799663) |
+| Docker dev stack + Playwright E2E | **PASS** | [E2E CI run 48010800242](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48010800242) |
+| dev image runs Ruby >= 4.0.10 | **PASS** | same run, job `browser` |
 | production image build + smoke (Ruby >= 4.0.10, Spree 6.0.4, COD, 34 provinces, no demo leak) | **PASS** | same run, job `production-image` |
 
 What is **not** covered by any of those runs: no external penetration test, no manual review of the media pipeline, and no run of the suite against a second database or object-storage backend. Those are limits of the evidence above, not additional passes.
