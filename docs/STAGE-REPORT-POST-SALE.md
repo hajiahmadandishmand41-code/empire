@@ -1,7 +1,8 @@
 # Stage report — buyer returns & claims + F-01 security fixes
 
-**Branch** `arena/c56b4537-empire` · **PR** #21 · **Rebased onto `main`** (`7d1ca53`)
+**Branch** `arena/c56b4537-empire` · **PR** #21 · **Merged with `main`** (`7d1ca53`, no conflicts)
 **Base** `2466b08` (`main`) · **Spree** `= 6.0.4` throughout, core untouched
+**Head** `ac152ea` — the last commit that changes anything but docs; every gate below is green there
 **Status** awaiting CEO approval — no merge, no deploy
 
 ---
@@ -80,19 +81,19 @@ a feature that already ships.
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| RuboCop (44 files) | **PASS** | Backend CI step 7 |
-| Every migration applies | **PASS** | step 8 |
-| `schema.rb` matches dump | **PASS** | step 10 |
-| Seeds + idempotence | **PASS** | steps 11–12 |
-| RSpec | **PASS — 67 examples, 0 failures** | step 15 + `RSpec tally` annotation (67 after merging `main`, which added its media specs) |
-| └ new `post_sale_spec.rb` | 13 examples, all passing | included in the 52 |
-| Brakeman | **PASS** | step 17 |
-| Bundle Audit | **PASS — documented, expiring exception** | step 20 green; step 19 (`Verify the audit exceptions…`) proves the acceptance is justified and unexpired before the scan runs |
+| RuboCop (44 files) | **PASS** | Backend CI step *RuboCop* |
+| Every migration applies | **PASS** | step *Create database and run every migration* |
+| `schema.rb` matches dump | **PASS** | step *schema.rb must match the migrations* |
+| Seeds + idempotence | **PASS** | steps *Seed reference and demo data*, *Verify seed idempotence* |
+| RSpec | **PASS — 67 examples, 0 failures** | step *RSpec* + `RSpec tally` annotation (67 after merging `main`, which added its media specs) |
+| └ new `post_sale_spec.rb` | 13 examples, all passing | included in the 67 |
+| Brakeman | **PASS** | step *Brakeman (warnings fail the job)* |
+| Bundle Audit | **PASS — documented, expiring exception** | step *Bundle Audit* green; the step before it (*Verify the audit exceptions are justified and unexpired*) proves the acceptance is justified and unexpired before the scan runs |
 | Storefront `tsc` | **PASS** | local, after `npm ci` |
 | Storefront ESLint | **PASS** | local |
 | `audit-static.mjs` | **PASS** | 605 keys, 44 core + 16 Empire ops, 5 Empire tables, 28 FKs |
-| Frontend CI | **PASS** | [48010065583](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48010065583) |
-| E2E — live Docker stack | **PASS 7/7** | [48010065611](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48010065611), includes the new journey leg |
+| Frontend CI | **PASS** | [48013157471](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48013157471) |
+| E2E — live Docker stack | **PASS 7/7** | [48013157467](https://github.com/hajiahmadandishmand41-code/empire/actions/runs/48013157467), includes the new journey leg |
 | `next build` | **PASS** | via Frontend CI |
 
 The E2E journey now proves end to end: the `fi_` seam returns a unit → native
