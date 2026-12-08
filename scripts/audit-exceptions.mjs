@@ -67,7 +67,11 @@ for (const entry of entries) {
   } else if (new Date(`${keys.review_by}T23:59:59Z`) < new Date()) {
     problems.push(`${label}: review date ${keys.review_by} has passed — re-review the risk or remove the exception`);
   }
-  flags.push(`--ignore ${ghsa}`);
+  // bundle-audit matches on the advisory's *full* identifier. The YAML stores
+  // the short form (`jm85-wxjw-3vv5`) because that is how the GHSA is quoted in
+  // prose, so the `GHSA-` prefix is restored here — passing the bare id is
+  // silently ignored by the tool, which is exactly the trap this avoids.
+  flags.push(`--ignore ${label}`);
 }
 
 if (problems.length) {
