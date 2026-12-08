@@ -27,9 +27,11 @@ Spec areas: `spec/models/empire/*` (COD, seeds), `spec/services/empire/*` (accep
 
 ### Ruby 4.0.10 security patch, post-sale stage, and image-processing audit — evidence (@ `ac152ea`)
 
-Every row below comes from the runs for commit **`ac152ea`** — the branch head, merged
-with current `main` (`7d1ca53`) — so the table describes one tree rather than a mixture
-of runs. Permalinks:
+Every row below comes from the runs for commit **`ac152ea`** — the last commit on the
+branch that changes anything other than documentation, merged with current `main`
+(`7d1ca53`) — so the table describes one tree rather than a mixture of runs. Commits
+after it touch only this file and `docs/AUDIT-2026-11-16.md`; the full suite was
+re-run green on them too. Permalinks:
 
 | Check | Status | Evidence |
 |---|---|---|
