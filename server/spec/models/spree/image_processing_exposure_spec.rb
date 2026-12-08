@@ -150,15 +150,9 @@ RSpec.describe 'Image processing exposure', type: :model do
       expect(permitted_names(:update) - permitted_names(:create)).to be_empty
     end
 
-    it 'drops a processing parameter sent alongside a real media write' do
-      # The behaviour that matters: an unknown key is not permitted at all, so
-      # it never reaches the model or any later processing step.
-      permitted = permitted_names(:create)
-      submitted = { alt: 'Front view', resize_to_limit: [10, 10], saver: { quality: 1 } }
-
-      kept = submitted.keys.map(&:to_s) & permitted
-
-      expect(kept).to eq(['alt'])
-    end
+    # The behavioural proof that a processing key is *actually dropped* by
+    # `params.permit` — as opposed to merely absent from this declaration — is a
+    # request spec: spec/requests/empire/media_strong_parameters_spec.rb sends a
+    # real PATCH through Admin::MediaController.
   end
 end
