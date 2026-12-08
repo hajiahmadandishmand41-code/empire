@@ -58,6 +58,13 @@
 #   `#loader` or `#saver`; a switch to the MiniMagick variant processor; or the
 #   review date above passing. Re-review `docs/SECURITY.md` in each case.
 #
+# The tool's own format: it reads this list directly and ignores everything
+# else in the file. Kept in sync with `exceptions:` below by
+# `scripts/audit-exceptions.mjs`, which is what CI actually passes.
+ignore:
+  - GHSA-jm85-wxjw-3vv5
+  - GHSA-v99p-m5vm-fqqc
+
 exceptions:
   - ghsa: jm85-wxjw-3vv5
     owner: CEO (accepted 2026-12-08)
