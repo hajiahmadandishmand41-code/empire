@@ -168,3 +168,14 @@ processor is switched to MiniMagick.
 ## What needs external setup
 
 - Real payment gateway credentials (after legal review), SMTP, object storage, and a production secret manager. None is contacted by default.
+
+
+## Neon PostgreSQL and Render credential boundary
+
+- The central Rails Backend is the **only** application allowed to connect to Neon. Storefront, Admin Dashboard and Seller Dashboard use the Backend API; they never receive a database URL.
+- The Render runtime `DATABASE_URL` uses the least-privilege `empire_app` role. It must not own the application schema, have DDL privileges, or be a database owner/superuser. Grant only the table DML and sequence privileges the app needs.
+- Schema changes use the separate `empire_migrator` role. Its direct connection URL is stored as GitHub Actions environment secret `NEON_MIGRATION_DATABASE_URL` in the protected `empire-production` environment. It is not stored in Render and is not passed to the long-running Rails process.
+- The GitHub Actions environment must have required reviewers. The production migration workflow is manually dispatched from `main`; it builds the pinned Backend Docker image and runs migrations in an isolated runner.
+- Both URLs must use TLS (`sslmode=require`). Start with direct/unpooled URLs; enable Neon pooled connections only after testing PgBouncer transaction-pooling compatibility with Rails/Active Record and the Solid Queue, Solid Cache and Solid Cable adapters.
+- Do not put either URL in Git, PR descriptions, CI annotations, build arguments, or logs. Vercel frontend projects must not receive DB credentials. The native Vercel Marketplace integration is used for provisioning only; its environment variables are not a substitute for placing the runtime URL in Render.
+- No Neon credentials have been created or stored as part of this change. The roles and connection strings remain setup tasks after native Marketplace provisioning.
