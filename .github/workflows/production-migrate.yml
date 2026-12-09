@@ -1,0 +1,100 @@
+name: Production Database Migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed_initial_data:
+        description: "Run the one-time initial Spree + Empire seed on a new, empty database"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: empire-production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Validate protected environment secrets
+        env:
+          NEON_MIGRATION_DATABASE_URL: ${{ secrets.NEON_MIGRATION_DATABASE_URL }}
+          EMPIRE_ADMIN_EMAIL: ${{ secrets.EMPIRE_ADMIN_EMAIL }}
+          EMPIRE_ADMIN_PASSWORD: ${{ secrets.EMPIRE_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NEON_MIGRATION_DATABASE_URL" ]; then
+            echo "::error::Missing environment secret NEON_MIGRATION_DATABASE_URL in empire-production."
+            exit 1
+          fi
+          if [ "${{ inputs.seed_initial_data }}" = "true" ]; then
+            test -n "$EMPIRE_ADMIN_EMAIL" || { echo "::error::Missing EMPIRE_ADMIN_EMAIL."; exit 1; }
+            test -n "$EMPIRE_ADMIN_PASSWORD" || { echo "::error::Missing EMPIRE_ADMIN_PASSWORD."; exit 1; }
+          fi
+
+      - name: Build the pinned production Backend image
+        run: docker build --pull --target final --file server/Dockerfile --tag "empire-backend-migration:${GITHUB_SHA}" .
+
+      - name: Run database migrations with the isolated migrator role
+        env:
+          DATABASE_URL: ${{ secrets.NEON_MIGRATION_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --env RAILS_ENV=production \
+            --env SECRET_KEY_BASE_DUMMY=1 \
+            --env DATABASE_URL \
+            "empire-backend-migration:${GITHUB_SHA}" \
+            ./bin/rails db:migrate
+
+      - name: Refuse to re-run initial seed on a database that already has a store
+        if: inputs.seed_initial_data
+        env:
+          DATABASE_URL: ${{ secrets.NEON_MIGRATION_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --env RAILS_ENV=production \
+            --env SECRET_KEY_BASE_DUMMY=1 \
+            --env DATABASE_URL \
+            "empire-backend-migration:${GITHUB_SHA}" \
+            ./bin/rails runner 'abort("Refusing initial seed: a Spree store already exists") if Spree::Store.exists?'
+
+      - name: Run the one-time initial seed
+        if: inputs.seed_initial_data
+        env:
+          DATABASE_URL: ${{ secrets.NEON_MIGRATION_DATABASE_URL }}
+          ADMIN_EMAIL: ${{ secrets.EMPIRE_ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.EMPIRE_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --env RAILS_ENV=production \
+            --env SECRET_KEY_BASE_DUMMY=1 \
+            --env DATABASE_URL \
+            --env ADMIN_EMAIL \
+            --env ADMIN_PASSWORD \
+            "empire-backend-migration:${GITHUB_SHA}" \
+            ./bin/rails db:seed
+
+      - name: Publish migration result
+        run: |
+          {
+            echo "### Production database migration"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Migration command: PASS"
+            if [ "${{ inputs.seed_initial_data }}" = "true" ]; then
+              echo "- Initial seed: PASS"
+            else
+              echo "- Initial seed: NOT RUN"
+            fi
+            echo "- The migrator URL was supplied only to this protected runner; it was not added to Render."
+          } >> "$GITHUB_STEP_SUMMARY"
