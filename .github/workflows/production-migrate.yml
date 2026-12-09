@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# Database migrations must never overlap; do not cancel an active migration.
+concurrency:
+  group: empire-production-db-migrations
+  cancel-in-progress: false
+
 jobs:
   migrate:
     if: github.ref == 'refs/heads/main'
