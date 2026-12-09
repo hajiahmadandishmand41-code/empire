@@ -18,7 +18,8 @@ module Api
           end
 
           def create
-            rfq = ::Empire::Rfq.new(rfq_params.merge(store: current_store, customer: current_user))
+            rfq = ::Empire::Rfq.new(rfq_params.merge(store: current_store, customer: current_user,
+                                                     currency: current_store.default_currency))
             assign_reference(rfq, :company, current_store.companies)
             assign_reference(rfq, :seller, current_store.sellers)
             assign_reference(rfq, :variant, Spree::Variant.joins(:product).where(spree_products: { store_id: current_store.id }))
