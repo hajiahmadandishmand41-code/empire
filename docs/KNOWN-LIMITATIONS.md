@@ -29,6 +29,22 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 - Storefront: lint, typecheck and production build run locally and in CI; Playwright E2E runs in CI against the Docker stack.
 - `apps/dashboard` and `apps/seller-dashboard`: Spree starters with contract tests; built/typechecked/linted in CI. They are not deeply customized for Empire beyond base path and contract checks.
 
+## Security posture
+
+- **CSP is header-based, not nonce-based.** `script-src` still admits `'unsafe-inline'`
+  because Next inlines its bootstrap scripts and the JSON-LD blocks are raw
+  `<script>` elements; what the policy does enforce is that no script, frame or
+  form target can come from another origin. Moving to a nonce policy means
+  threading the middleware nonce through every inline script, so it is a
+  follow-up rather than a half-done change.
+- **Refresh tokens are held in client storage**, not in an HttpOnly cookie. The
+  storefront's API client and its Playwright journey both depend on that
+  behaviour, so a cookie migration has to move the client, the tests and the
+  logout path together.
+- **Rate limiting is per client IP and per instance of the shared cache.** A
+  distributed attack from many addresses is not covered, and a null cache (test
+  environment) disables the counter by design.
+
 ## Deployment / operations
 
 - No production deployment performed; no real gateway/carrier/SMTP/object storage connected.

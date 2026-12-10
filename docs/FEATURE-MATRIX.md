@@ -38,8 +38,13 @@ Classification used throughout `docs/`:
 | B2B | RFQ + seller inbox + seller quotes + buyer accept | `empire_rfqs`, `empire_quotes`, `Empire::AcceptQuote`; `GET /api/v3/seller/empire/rfqs` is the seller's inbox (requests addressed to them, or open to all approved sellers); Empire list endpoints use Store API v3 pagination metadata |
 | Payments | Cash on Delivery (manual capture, never auto-paid) | `Empire::CashOnDelivery < Spree::PaymentMethod::Check` |
 | Staff UI | Admin payout review (with the amount to confirm), admin RFQ oversight, seller quotation inbox, seller payout requests, staff login | `storefront/src/app/admin/{payout-requests,rfqs}`, `storefront/src/app/seller/{payout-requests,rfqs}`, `components/staff-login.tsx` |
+| Storefront | Design system: warm-paper surfaces (`--color-paper`, `--color-line`, `--color-ink`), editorial `.eyebrow`/`.display-title`, one card/button/badge/heading language shared by the storefront, the seller desk and the admin panel | `storefront/src/app/globals.css`, `storefront/src/components/ui/{card,button,badge,page-header,stat}.tsx` |
+| Storefront | Favourites: a heart on every product card, a public `/wishlist` page, an account tab, and move-to-cart with the variant the card would have added. Stored in `localStorage` behind `useSyncExternalStore` — no endpoint, no login required | `storefront/src/components/{wishlist-context,wishlist-panel}.tsx`, `/wishlist` |
+| Storefront | Password reset: request form that confirms identically for unknown addresses, and a token page that sets a new password through the Store API | `/forgot-password`, `/reset-password/[token]` |
+| Security | CSP plus `nosniff`, `Referrer-Policy`, `COOP`, `Permissions-Policy` and HSTS on every storefront response; framing restricted by `frame-ancestors` (`STOREFRONT_FRAME_ANCESTORS` overrides) | `storefront/next.config.ts` |
+| Security | Fixed-window rate limits on login (10/3 min), refresh (60/3 min), registration (5/10 min) and password resets (5 + 10/10 min), keyed on the resolved client IP in `Rails.cache` so every worker shares the count | `server/lib/empire/rate_limit.rb`, `server/config/application.rb` |
 | Tooling | Static audit gate plus CI RuboCop, security scans and non-gating Cobertura coverage artifact | `scripts/audit-static.mjs`, `.github/workflows/backend-ci.yml` |
-| Tests | RSpec (models/services/security), Playwright (storefront + live marketplace/B2B journey), dashboard contract tests | `server/spec/`, `storefront/e2e/`, `apps/*/src/contract.test.ts` |
+| Tests | RSpec (models/services/security, including the credential rate limiter), Playwright (storefront + live marketplace/B2B journey), dashboard contract tests | `server/spec/`, `storefront/e2e/`, `apps/*/src/contract.test.ts` |
 
 ## 3. Planned / blocked (not complete)
 
