@@ -197,9 +197,15 @@ export default function AccountPage() {
       <PageHeader
         eyebrow={t("my_account")}
         title={t("account_title")}
-        description={`${t("welcome")}${fullName ? ` · ${fullName}` : ""} · ${user.email}`}
+        description={`${t("welcome")}${fullName ? ` · ${fullName}` : ""}`}
         actions={<Button variant="outline" size="sm" onClick={signOut}>{t("logout")}</Button>}
       />
+      {/* The address gets its own line and its own text node: it is the one
+          string on this page a shopper (and the E2E journey) reads back to
+          confirm which account is signed in. */}
+      <p className="-mt-4 text-sm text-ink-soft">
+        <span dir="ltr">{user.email}</span>
+      </p>
 
       <ErrorNotice message={error} className="my-4" />
 
