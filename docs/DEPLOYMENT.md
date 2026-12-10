@@ -37,8 +37,9 @@ The Render Blueprint is `render.yaml`. It defines only the Empire Backend servic
 
 ### Neon Marketplace setup
 
-1. Install the **native Neon integration** from Vercel Marketplace. The existing Vercel Neon configuration in this account is an external/non-provisioning configuration and cannot provision this database.
-2. Create a dedicated Neon project for Empire in `fra1`. Disable Managed Better Auth (Empire uses Rails/Spree authentication) and leave Realtime disabled unless a later feature requires it.
+1. **Do not treat the current Vercel Neon resource as the production Empire database.** The Vercel team currently has a Native Neon Marketplace resource named `neon-cinnabar-drum` (external resource ID `holy-haze-61092395`). Its recorded region is `iad1` and Managed Better Auth is enabled. Vercel currently attaches this resource to all three Empire frontend projects (`empire-dprj`, `empire`, and `empire-ljxs`) and syncs database, Neon Auth, and object-storage environment variables into their Preview and Production environments. The secret values were not read. The connected Neon management account cannot currently see this external resource ID, so its schema, roles, and actual data ownership remain unverified.
+2. The separate Neon management account currently exposes a different project, `Jametulhoda` (`muddy-sea-79244633`, `aws-us-east-1`); its inspected schema is not the Empire/Spree schema. Do not use it as a substitute for the Vercel-managed resource.
+3. Before connecting Render, the database owner must make the intended Neon project visible to the Neon management account and verify its schema and data owner. The target must be a dedicated Empire project in `fra1` (Frankfurt), with Managed Better Auth OFF and Realtime OFF. Do not attach its database credentials to the three customer-facing Vercel projects.
 3. Do not attach the database credentials to a customer-facing Vercel project. The Storefront and dashboards must never receive a database URL. If Marketplace requires a Vercel project selection, use an infrastructure-only project rather than one of the current Empire frontend projects.
 4. Create two Neon roles:
    - `empire_app`: application runtime only. Grant the required DML permissions and sequence access; do not grant schema ownership or DDL.
@@ -84,6 +85,17 @@ After the migration workflow reports **PASS**, manually deploy `empire-backend` 
 
 Do not migrate or relabel existing financial/customer data without first locating the actual source database and taking a verified backup. The current Render workspace inventory showed no PostgreSQL instance and no Empire Backend service; that does not prove that no database exists outside this Render workspace.
 
+## Cross-origin Admin and Seller Dashboards
+
+The standalone Vite applications call the central Backend from their own browser origins:
+
+- Admin Dashboard calls `/api/v3/admin/*`.
+- Seller Dashboard calls `/api/v3/seller/*`.
+
+The Backend CORS middleware must allow both namespaces using the same exact `Spree::AllowedOrigin` allowlist and credentialed requests. Add only the exact HTTPS origins for the deployed Admin and Seller hosts under Spree Settings → Allowed Origins. Do not use wildcard origins with credentials. CORS is not authorization: the Seller API must still validate the seller JWT and `X-Spree-Seller-Id` for every request.
+
+The Storefront uses same-origin browser requests and Next.js server-side rewrites to `API_INTERNAL_URL`; it does not need direct browser-to-Backend CORS access under this topology.
+
 ## Storefront on a Next.js host
 
 ```bash
@@ -122,7 +134,7 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 - [ ] Render service deployed manually only after migration workflow passes
 - [ ] Real `SECRET_KEY_BASE` and encryption keys generated, backed up, never rotated after data is encrypted
 - [ ] `RAILS_FORCE_SSL` / `RAILS_ASSUME_SSL` true; real `SPREE_HOST`
-- [ ] CORS allows only the approved Storefront origin
+- [ ] CORS allows only the exact approved Admin and Seller dashboard origins; Storefront API requests stay same-origin through the Next.js rewrite unless that design is deliberately changed
 - [ ] SMTP, object storage, optional Meilisearch/CDN configured if used
 - [ ] Payment gateway only after legal review + sandbox proof
 - [ ] No demo seed / demo credentials in production
