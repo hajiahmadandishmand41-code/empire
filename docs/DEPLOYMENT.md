@@ -11,7 +11,7 @@ The approved target is four independently deployable parts:
 
 This is the approved target topology. The current Vercel account has three Production-target deployments in `READY` state on `main` commit `837c0b1`: Storefront (`empire-dprj`, Next.js), Admin Dashboard (`empire`, Vite with `@spree/dashboard 6.0.4`), and Seller Dashboard (`empire-ljxs`, Vite with `@spree/seller-dashboard 6.0.4`). This confirms deployment builds, not end-to-end API readiness. No Empire Backend service is deployed on Render. All three Vercel projects currently have only default `vercel.app` domains, no custom domain, and SSO protection set to `all_except_custom_domains`; the default URLs are therefore not a public launch setup.
 
-The current project-level Vercel environment inventories do not contain the required application connection variables `API_INTERNAL_URL`, `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY`, or `VITE_SPREE_API_URL`. No Vercel rewrite routes are configured. Do not treat the Production deployment state as proof that the frontends can reach the Backend.
+The current project-level Vercel environment inventories do not contain the required application connection variables `API_INTERNAL_URL`, `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY`, or `VITE_SPREE_API_URL`. No Vercel platform-level rewrite routes are configured; the Storefront's Next.js rewrites are a separate application-level setting. Do not treat the Production deployment state as proof that the frontends can reach the Backend.
 
 ## Local / CI stack (Docker Compose)
 
