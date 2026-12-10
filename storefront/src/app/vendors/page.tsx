@@ -72,8 +72,8 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
 
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 sm:text-3xl">{t("vendors_title")}</h1>
-          <p className="mt-1.5 text-sm text-gray-500">
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{t("vendors_title")}</h1>
+          <p className="mt-1.5 text-sm text-ink-soft">
             {failed ? t("backend_error") : t("vendors_subtitle")}
           </p>
         </div>
@@ -82,7 +82,7 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
             real, shareable URL. */}
         <form method="get" action="/vendors" className="flex w-full gap-2 sm:w-auto">
           <div className="relative flex-1 sm:w-72">
-            <Icon name="search" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Icon name="search" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft/70" />
             <label htmlFor="vendor-search" className="sr-only">{t("vendor_search_placeholder")}</label>
             <input
               id="vendor-search"
@@ -90,7 +90,7 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
               type="search"
               defaultValue={search ?? ""}
               placeholder={t("vendor_search_placeholder")}
-              className="h-11 w-full rounded-xl border border-gray-300 bg-white ps-9 pe-3 text-sm outline-none focus-visible:border-jade-500"
+              className="h-11 w-full rounded-xl border border-line bg-white ps-9 pe-3 text-sm outline-none focus-visible:border-jade-500"
             />
           </div>
           <Button type="submit" variant="outline">{t("search_submit")}</Button>
@@ -98,7 +98,7 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
       </header>
 
       {!failed && total > 0 ? (
-        <p className="num mb-4 text-sm text-gray-500">{t("vendors_count", { count: formatCount(total, locale) })}</p>
+        <p className="num mb-4 text-sm text-ink-soft">{t("vendors_count", { count: formatCount(total, locale) })}</p>
       ) : null}
 
       {failed ? (

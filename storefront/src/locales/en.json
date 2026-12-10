@@ -610,5 +610,17 @@
   "wishlist_subtitle": "Products you saved for later.",
   "wishlist_title": "Favourites",
   "yes": "Yes",
-  "your_cart": "Your cart"
+  "your_cart": "Your cart",
+  "staff_eyebrow_admin": "Empire admin",
+  "staff_eyebrow_seller": "Empire seller",
+  "admin_about_hint": "store operations, quotations and settlements.",
+  "admin_panel_body": "The store's own dashboard: orders, products, stock and customers.",
+  "admin_payout_body": "Approve seller payout requests against the ledger. The figure is re-checked at the moment of approval.",
+  "payout_queue": "Awaiting review",
+  "payout_queue_empty_body": "Every request has been reviewed. New ones appear here as sellers ask.",
+  "payout_settled": "Settled",
+  "payout_reviewed_note": "The seller balance has been updated and the request moved to settled.",
+  "currency": "Currency",
+  "wishlist_badge_count": "{count} saved",
+  "passwords_do_not_match": "The two passwords do not match."
 }

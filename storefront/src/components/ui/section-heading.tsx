@@ -12,9 +12,9 @@ export function SectionHeading({
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           {icon ? <span className="text-jade-700">{icon}</span> : null}
-          <Tag id={id} className="text-lg font-extrabold tracking-tight text-navy-950 sm:text-xl">{title}</Tag>
+          <Tag id={id} className="text-lg font-extrabold tracking-tight text-ink sm:text-xl">{title}</Tag>
         </div>
-        {subtitle ? <p className="mt-1 text-sm text-gray-500">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 text-sm text-ink-soft">{subtitle}</p> : null}
       </div>
       {href && linkLabel ? (
         <Link href={href} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-jade-700 transition-colors hover:bg-jade-50">

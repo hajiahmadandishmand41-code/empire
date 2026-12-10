@@ -11,12 +11,12 @@ export function EmptyState({
   secondaryHref?: string; secondaryLabel?: string; className?: string;
 }) {
   return (
-    <div className={cx("flex flex-col items-center rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center", className)}>
-      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-50 text-navy-600">
+    <div className={cx("flex flex-col items-center rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center", className)}>
+      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-paper-deep text-ink-soft">
         <Icon name={icon} className="h-7 w-7" />
       </span>
-      <h3 className="text-base font-bold text-navy-950">{title}</h3>
-      {message ? <p className="mt-1.5 max-w-md text-sm leading-6 text-gray-500">{message}</p> : null}
+      <h3 className="text-base font-bold text-ink">{title}</h3>
+      {message ? <p className="mt-1.5 max-w-md text-sm leading-6 text-ink-soft">{message}</p> : null}
       {actionHref && actionLabel ? (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <ButtonLink href={actionHref} size="sm">{actionLabel}</ButtonLink>
@@ -57,21 +57,30 @@ export function ErrorState({
   );
 }
 
-/** Inline notice for a failed mutation, kept visually distinct from a page error. */
-export function InlineNotice({ tone = "jade", children, className }: { tone?: ErrorTone | "jade"; children: ReactNode; className?: string }) {
+/** Inline notice for a failed mutation or a completed one, kept visually
+ * distinct from a page error. `title` is for the two-line case — a confirmation
+ * that says what happened and then what to do about it. */
+export function InlineNotice({
+  tone = "jade", title, children, className, testId,
+}: { tone?: ErrorTone | "jade"; title?: ReactNode; children: ReactNode; className?: string; testId?: string }) {
+  const success = tone === "jade";
   return (
     <div
       role="status"
+      data-testid={testId}
       className={cx(
         "flex items-start gap-2 rounded-xl border p-3 text-sm",
-        tone === "jade" && "border-jade-200 bg-jade-50 text-jade-800",
+        success && "border-jade-200 bg-jade-50 text-jade-800",
         tone === "danger" && "border-red-200 bg-red-50 text-red-800",
         tone === "warning" && "border-saffron-400/40 bg-saffron-50 text-saffron-700",
         className,
       )}
     >
-      <Icon name={tone === "jade" ? "check" : tone === "warning" ? "info" : "alert"} className="mt-0.5 h-4 w-4 shrink-0" />
-      <span className="min-w-0">{children}</span>
+      <Icon name={success ? "check" : tone === "warning" ? "info" : "alert"} className="mt-0.5 h-4 w-4 shrink-0" />
+      <span className="min-w-0">
+        {title ? <span className="mb-0.5 block font-semibold">{title}</span> : null}
+        {children}
+      </span>
     </div>
   );
 }

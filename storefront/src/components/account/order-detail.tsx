@@ -58,7 +58,7 @@ export function OrderDetail({ orderId, onBack }: { orderId: string; onBack: () =
   const summaryLine = (label: string, amount: string | null | undefined, currency: string) =>
     amount == null ? null : (
       <div className="flex items-baseline justify-between gap-4">
-        <dt className="text-gray-600">{label}</dt>
+        <dt className="text-ink-soft">{label}</dt>
         <dd><Price amount={amount} currency={currency} locale={locale} size="sm" /></dd>
       </div>
     );
@@ -92,19 +92,19 @@ export function OrderDetail({ orderId, onBack }: { orderId: string; onBack: () =
             </div>
 
             <section>
-              <h3 className="mb-3 text-sm font-bold text-navy-950">{t("order_items_title")}</h3>
+              <h3 className="mb-3 text-sm font-bold text-ink">{t("order_items_title")}</h3>
               {(order.items ?? []).length === 0 ? (
-                <p className="text-sm text-gray-500">{t("no_products")}</p>
+                <p className="text-sm text-ink-soft">{t("no_products")}</p>
               ) : (
-                <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+                <ul className="divide-y divide-gray-100 rounded-xl border border-line">
                   {(order.items ?? []).map((item) => (
                     <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3.5">
                       <div className="min-w-0">
-                        <Link href={`/products/${item.slug}`} className="text-sm font-semibold text-navy-900 hover:underline">
+                        <Link href={`/products/${item.slug}`} className="text-sm font-semibold text-ink hover:underline">
                           {item.name}
                         </Link>
-                        {item.options_text ? <p className="mt-0.5 text-2xs text-gray-500">{item.options_text}</p> : null}
-                        <p className="mt-0.5 text-2xs text-gray-500">
+                        {item.options_text ? <p className="mt-0.5 text-2xs text-ink-soft">{item.options_text}</p> : null}
+                        <p className="mt-0.5 text-2xs text-ink-soft">
                           {t("order_quantity")}: {formatCount(item.quantity, locale)}
                         </p>
                       </div>
@@ -115,13 +115,13 @@ export function OrderDetail({ orderId, onBack }: { orderId: string; onBack: () =
               )}
             </section>
 
-            <section className="rounded-xl bg-navy-50 p-4">
-              <h3 className="mb-2 text-sm font-bold text-navy-950">{t("order_summary")}</h3>
+            <section className="rounded-xl bg-paper-deep p-4">
+              <h3 className="mb-2 text-sm font-bold text-ink">{t("order_summary")}</h3>
               <dl className="space-y-1.5 text-sm">
                 {summaryLine(t("subtotal"), order.item_total, order.currency)}
                 {summaryLine(t("shipping"), order.delivery_total, order.currency)}
                 {summaryLine(t("tax"), order.tax_total, order.currency)}
-                <div className="flex items-baseline justify-between gap-4 border-t border-navy-100 pt-2 font-bold text-navy-950">
+                <div className="flex items-baseline justify-between gap-4 border-t border-line/70 pt-2 font-bold text-ink">
                   <dt>{t("total")}</dt>
                   <dd><Price amount={order.total} currency={order.currency} locale={locale} size="sm" /></dd>
                 </div>

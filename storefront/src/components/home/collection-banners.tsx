@@ -47,7 +47,7 @@ export function CollectionBanners({ collections, locale }: { collections: Collec
                     <span className="mt-1.5 line-clamp-2 text-xs leading-5 text-navy-200">{collection.description}</span>
                   ) : null}
                 </span>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/95 text-navy-900 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/95 text-ink transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
                   <Icon name="chevronEnd" className="h-4 w-4" />
                 </span>
               </span>

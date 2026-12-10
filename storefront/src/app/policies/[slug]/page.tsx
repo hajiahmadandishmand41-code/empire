@@ -61,10 +61,10 @@ export default async function PolicyPage({ params }: { params: Promise<{ slug: s
       <div className="grid gap-6 lg:grid-cols-[1fr_16rem] lg:items-start">
         <article>
           <Card>
-            <header className="border-b border-gray-100 px-5 py-5 sm:px-7">
-              <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 sm:text-3xl">{policy.name}</h1>
+            <header className="border-b border-line/60 px-5 py-5 sm:px-7">
+              <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{policy.name}</h1>
               {policy.updated_at ? (
-                <p className="num mt-2 flex items-center gap-1.5 text-xs text-gray-500">
+                <p className="num mt-2 flex items-center gap-1.5 text-xs text-ink-soft">
                   <Icon name="clock" className="h-3.5 w-3.5" />
                   {t("policy_updated", { date: formatDate(policy.updated_at, locale) })}
                 </p>
@@ -79,20 +79,20 @@ export default async function PolicyPage({ params }: { params: Promise<{ slug: s
                  * body preserves the document, including its paragraph breaks. */
                 <div className="max-w-none whitespace-pre-line text-sm leading-8 text-gray-700">{policy.body}</div>
               ) : (
-                <p className="text-sm leading-8 text-gray-500">{t("policy_no_body")}</p>
+                <p className="text-sm leading-8 text-ink-soft">{t("policy_no_body")}</p>
               )}
             </div>
           </Card>
 
           <Card className="mt-4 p-5 sm:p-6">
-            <h2 className="text-sm font-bold text-navy-950">{t("policy_questions_title")}</h2>
-            <p className="mt-1.5 text-sm leading-7 text-gray-600">{t("policy_questions_body")}</p>
+            <h2 className="text-sm font-bold text-ink">{t("policy_questions_title")}</h2>
+            <p className="mt-1.5 text-sm leading-7 text-ink-soft">{t("policy_questions_body")}</p>
             <div className="mt-4 flex flex-wrap gap-3 text-sm">
-              <a href={`tel:${SITE.contact.phone}`} className="num inline-flex items-center gap-2 rounded-xl border border-navy-900/15 px-4 py-2.5 font-semibold text-navy-900 transition-colors hover:bg-navy-900/5">
+              <a href={`tel:${SITE.contact.phone}`} className="num inline-flex items-center gap-2 rounded-xl border border-navy-900/15 px-4 py-2.5 font-semibold text-ink transition-colors hover:bg-navy-900/5">
                 <Icon name="phone" className="h-4 w-4 text-jade-700" />
                 {SITE.contact.phone}
               </a>
-              <a href={`mailto:${SITE.contact.email}`} className="inline-flex items-center gap-2 rounded-xl border border-navy-900/15 px-4 py-2.5 font-semibold text-navy-900 transition-colors hover:bg-navy-900/5">
+              <a href={`mailto:${SITE.contact.email}`} className="inline-flex items-center gap-2 rounded-xl border border-navy-900/15 px-4 py-2.5 font-semibold text-ink transition-colors hover:bg-navy-900/5">
                 <Icon name="mail" className="h-4 w-4 text-jade-700" />
                 {SITE.contact.email}
               </a>
@@ -103,11 +103,11 @@ export default async function PolicyPage({ params }: { params: Promise<{ slug: s
         {siblings.length ? (
           <aside className="lg:sticky lg:top-32">
             <Card>
-              <h2 className="border-b border-gray-100 px-4 py-3 text-sm font-bold text-navy-950">{t("policies_title")}</h2>
+              <h2 className="border-b border-line/60 px-4 py-3 text-sm font-bold text-ink">{t("policies_title")}</h2>
               <ul className="px-2 py-2">
                 {siblings.map((item) => (
                   <li key={item.id}>
-                    <a href={`/policies/${item.slug}`} className="block rounded-lg px-2.5 py-2 text-sm text-gray-600 transition-colors hover:bg-navy-900/5 hover:text-navy-900">
+                    <a href={`/policies/${item.slug}`} className="block rounded-lg px-2.5 py-2 text-sm text-ink-soft transition-colors hover:bg-navy-900/5 hover:text-ink">
                       {item.name}
                     </a>
                   </li>

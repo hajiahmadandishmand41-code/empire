@@ -10,9 +10,9 @@ export function AddressFields({ value, onChange, provinces = [] }: { value: Addr
   const idPrefix = useId();
   const id = (key: string) => `${idPrefix}-${key}`;
   const set = (key: keyof Address, input: string) => onChange({ ...value, [key]: input });
-  const field = (key: keyof Address, label: string, required = true, type = "text") => <div className="block text-sm"><label htmlFor={id(key)}>{label}</label><input id={id(key)} type={type} required={required} value={String(value[key] || "")} onChange={(e) => set(key, e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2.5" dir={key === "phone" || key === "postal_code" ? "ltr" : undefined} /></div>;
+  const field = (key: keyof Address, label: string, required = true, type = "text") => <div className="block text-sm"><label htmlFor={id(key)}>{label}</label><input id={id(key)} type={type} required={required} value={String(value[key] || "")} onChange={(e) => set(key, e.target.value)} className="mt-1 w-full rounded-lg border border-line p-2.5" dir={key === "phone" || key === "postal_code" ? "ltr" : undefined} /></div>;
   const province = provinces.find((item) => item.name === value.state_name);
-  const selectClass = "mt-1 w-full rounded-lg border border-gray-300 bg-white p-2.5";
+  const selectClass = "mt-1 w-full rounded-lg border border-line bg-white p-2.5";
   return <div className="grid gap-4 sm:grid-cols-2">
     {field("first_name", t("first_name"))}{field("last_name", t("last_name"))}{field("phone", t("phone_label"), true, "tel")}{field("country_code", t("country"))}
     {value.country_code === "AF" && provinces.length > 0 ? <div className="block text-sm"><label htmlFor={id("province")}>{t("province")}</label><select id={id("province")} required value={value.state_name || ""} onChange={(e) => onChange({ ...value, state_name: e.target.value, address2: "" })} className={selectClass}><option value="">{t("province")}</option>{provinces.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select></div> : field("state_name", t("province"), false)}

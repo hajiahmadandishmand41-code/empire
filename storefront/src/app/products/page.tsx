@@ -134,8 +134,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       <Breadcrumbs items={crumbs} className="mb-4" />
 
       <header className="mb-6">
-        <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 sm:text-3xl">{heading}</h1>
-        <p className="mt-1.5 text-sm text-gray-500">
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{heading}</h1>
+        <p className="mt-1.5 text-sm text-ink-soft">
           {failed ? t("backend_error") : t("results_count", { count: formatCount(total, locale) })}
         </p>
       </header>

@@ -15,7 +15,7 @@ export function Price({
       <span className={cx("num font-extrabold text-jade-700", sizes[size])}>{formatAmount(amount, currency, locale)}</span>
       {compareAt && discount ? (
         <>
-          <span className={cx("num text-gray-400 line-through", size === "xl" ? "text-base" : "text-xs")}>{formatAmount(compareAt, currency, locale)}</span>
+          <span className={cx("num text-ink-soft/70 line-through", size === "xl" ? "text-base" : "text-xs")}>{formatAmount(compareAt, currency, locale)}</span>
           <span className="num rounded-md bg-saffron-100 px-1.5 py-0.5 text-2xs font-bold text-saffron-700">−{discount}٪</span>
         </>
       ) : null}
@@ -24,5 +24,5 @@ export function Price({
 }
 
 export function PriceHint({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <span className={cx("text-xs text-gray-500", className)}>{children}</span>;
+  return <span className={cx("text-xs text-ink-soft", className)}>{children}</span>;
 }

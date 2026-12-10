@@ -69,10 +69,10 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       <Breadcrumbs items={crumbs} className="mb-5" />
 
       <header className="mb-7 overflow-hidden rounded-3xl bg-linear-to-br from-saffron-50 via-white to-jade-50 p-6 ring-1 ring-saffron-400/25 sm:p-8">
-        <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 sm:text-3xl">{t("offers_title")}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-7 text-gray-600">{t("offers_subtitle")}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{t("offers_title")}</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-soft">{t("offers_subtitle")}</p>
         {!failed && total > 0 ? (
-          <p className="num mt-3 text-sm font-semibold text-navy-900">{t("results_count", { count: formatCount(total, locale) })}</p>
+          <p className="num mt-3 text-sm font-semibold text-ink">{t("results_count", { count: formatCount(total, locale) })}</p>
         ) : null}
       </header>
 

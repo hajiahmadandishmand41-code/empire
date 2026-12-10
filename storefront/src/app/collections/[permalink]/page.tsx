@@ -104,17 +104,17 @@ export default async function CollectionPage({ params, searchParams }: { params:
       <header className="mb-7 overflow-hidden rounded-3xl border border-navy-900/10 bg-white">
         <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
           {image ? (
-            <span className="relative h-28 w-full shrink-0 overflow-hidden rounded-2xl bg-navy-50 sm:h-32 sm:w-44">
+            <span className="relative h-28 w-full shrink-0 overflow-hidden rounded-2xl bg-paper-deep sm:h-32 sm:w-44">
               <Image src={image} alt={collection?.name ?? ""} fill priority sizes="(max-width: 640px) 100vw, 176px" className="object-cover" />
             </span>
           ) : null}
           <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 sm:text-3xl">{collection?.name ?? permalink}</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{collection?.name ?? permalink}</h1>
             {collection?.description ? (
-              <p className="mt-2 max-w-2xl whitespace-pre-line text-sm leading-7 text-gray-600">{collection.description}</p>
+              <p className="mt-2 max-w-2xl whitespace-pre-line text-sm leading-7 text-ink-soft">{collection.description}</p>
             ) : null}
             {!failed ? (
-              <p className="num mt-3 text-sm text-gray-500">{t("results_count", { count: formatCount(total, locale) })}</p>
+              <p className="num mt-3 text-sm text-ink-soft">{t("results_count", { count: formatCount(total, locale) })}</p>
             ) : null}
           </div>
         </div>

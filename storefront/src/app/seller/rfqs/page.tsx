@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import {
   createSellerQuote, listSellerRfqs, selectSeller, selectedSeller, sellerMemberships, staffLogout,
   type SellerRfq, type StaffSeller,
@@ -10,6 +9,14 @@ import { formatAmount } from "@/lib/currency";
 import { useLocale } from "@/components/locale-provider";
 import { ErrorNotice } from "@/components/error-notice";
 import { StaffLogin } from "@/components/staff-login";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardFooter, DataRow } from "@/components/ui/card";
+import { Select, TextInput } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState, InlineNotice } from "@/components/ui/states";
+
+const STATUS_TONES: Record<string, BadgeTone> = { open: "jade", quoted: "saffron", accepted: "jade", closed: "gray", expired: "gray" };
 
 /** The seller's quotation inbox.
  *
@@ -65,53 +72,106 @@ export default function SellerRfqsPage() {
   }
 
   async function signOut() { await staffLogout("seller"); setReady(false); setRfqs([]); }
+  async function switchSeller(id: string) { selectSeller(id); await load().catch((err: Error) => setError(err.message)); }
 
-  return <div className="mx-auto max-w-4xl space-y-6">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-3xl font-bold">{t("seller_rfq_desk")}</h1>
-      <div className="flex flex-wrap gap-3 text-sm">
-        <Link href="/seller" className="rounded-lg border px-4 py-2">{t("seller_panel_home")}</Link>
-        <Link href="/seller/payout-requests" className="rounded-lg border px-4 py-2">{t("payout_requests")}</Link>
-      </div>
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-10 sm:px-6">
+      <PageHeader
+        eyebrow={t("staff_eyebrow_seller")}
+        title={t("seller_rfq_desk")}
+        description={t("seller_rfq_desk_body")}
+        actions={ready ? <Button variant="outline" size="sm" onClick={signOut}>{t("logout")}</Button> : undefined}
+        navigation={[
+          { href: "/seller", label: t("seller_panel_home") },
+          { href: "/seller/rfqs", label: t("seller_rfq_desk"), current: true },
+          { href: "/seller/payout-requests", label: t("payout_requests") },
+        ]}
+      />
+
+      <ErrorNotice message={error} />
+
+      {!ready ? (
+        <StaffLogin audience="seller" onSuccess={() => { void load().catch((err: Error) => setError(err.message)); }} />
+      ) : (
+        <>
+          {sellers.length > 1 ? (
+            <Select label={t("seller")} value={selectedSeller() || ""} onChange={(e) => void switchSeller(e.target.value)} className="max-w-56">
+              {sellers.map((seller) => <option key={seller.id} value={seller.id}>{seller.name}</option>)}
+            </Select>
+          ) : null}
+
+          <section className="space-y-4">
+            <h2 className="flex items-baseline justify-between gap-3 text-lg font-bold text-ink">
+              {t("seller_open_rfqs")}
+              <span className="num text-sm font-medium text-ink-soft">{rfqs.length}</span>
+            </h2>
+
+            {rfqs.length === 0 ? (
+              <EmptyState icon="quote" title={t("seller_no_open_rfqs")} actionHref="/seller" actionLabel={t("seller_panel_home")} />
+            ) : rfqs.map((rfq) => {
+              const value = draft(rfq.id);
+              const quoted = rfq.quote !== null && rfq.quote !== undefined;
+              const answerable = !rfq.expired && (rfq.status === "open" || rfq.status === "quoted") && !quoted;
+              return (
+                <Card as="article" key={rfq.id} data-testid="seller-rfq">
+                  <CardBody className="space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-ink">{rfq.title}</h3>
+                        {rfq.company_name ? <p className="mt-0.5 text-sm text-ink-soft">{t("seller_rfq_buyer")} · {rfq.company_name}</p> : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {rfq.expired ? <Badge tone="gray">{t("seller_rfq_expired")}</Badge> : null}
+                        <Badge tone={STATUS_TONES[rfq.status] ?? "gray"}>{t(`rfq_status_${rfq.status}` as "rfq_status_open")}</Badge>
+                      </div>
+                    </div>
+
+                    {rfq.description ? <p className="text-sm leading-6 text-ink-soft">{rfq.description}</p> : null}
+
+                    <dl>
+                      <DataRow label={t("seller_rfq_quantity_label")} value={rfq.requested_quantity} dir="ltr" />
+                      {(rfq.budget_min || rfq.budget_max) ? (
+                        <DataRow
+                          label={t("seller_rfq_budget")}
+                          dir="ltr"
+                          value={`${rfq.budget_min ? formatAmount(rfq.budget_min, rfq.currency, locale) : "—"} – ${rfq.budget_max ? formatAmount(rfq.budget_max, rfq.currency, locale) : "—"}`}
+                        />
+                      ) : null}
+                    </dl>
+
+                    {quoted ? (
+                      <div className="rounded-2xl border border-jade-200 bg-jade-50/70 px-4 py-3 text-sm text-jade-900">
+                        <p className="font-semibold">{t("seller_already_quoted")}</p>
+                        <p className="num mt-1" dir="ltr">
+                          {formatAmount(rfq.quote!.amount, rfq.quote!.currency, locale)} · {t(`quote_status_${rfq.quote!.status}` as "quote_status_pending")}
+                        </p>
+                        {rfq.quote!.notes ? <p className="mt-1 text-jade-800/80">{rfq.quote!.notes}</p> : null}
+                      </div>
+                    ) : null}
+
+                    {sentId === rfq.id ? <InlineNotice tone="jade">{t("seller_quote_success")}</InlineNotice> : null}
+                  </CardBody>
+
+                  {answerable ? (
+                    <CardFooter>
+                      <form onSubmit={(event) => submit(event, rfq)} className="grid gap-3 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
+                        <TextInput label={t("seller_quote_amount")} required inputMode="decimal" dir="ltr" value={value.amount} onChange={(e) => edit(rfq.id, { amount: e.target.value })} />
+                        <TextInput label={t("seller_quote_notes")} value={value.notes} onChange={(e) => edit(rfq.id, { notes: e.target.value })} />
+                        <Button type="submit" busy={busyId === rfq.id} busyLabel={t("loading")} className="sm:mb-0.5">
+                          {t("seller_submit_quote")}
+                        </Button>
+                        <p className="text-xs leading-5 text-ink-soft sm:col-span-3">{t("seller_quote_hint")}</p>
+                      </form>
+                    </CardFooter>
+                  ) : quoted || rfq.expired ? null : (
+                    <CardFooter><p className="text-sm text-ink-soft">{t("seller_rfq_expired")}</p></CardFooter>
+                  )}
+                </Card>
+              );
+            })}
+          </section>
+        </>
+      )}
     </div>
-    <p className="text-sm text-gray-600">{t("seller_rfq_desk_body")}</p>
-    <ErrorNotice message={error} />
-    {!ready ? <StaffLogin audience="seller" onSuccess={() => { void load().catch((err: Error) => setError(err.message)); }} /> : <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {sellers.length > 1 && <select value={selectedSeller() || ""} onChange={(e) => { selectSeller(e.target.value); void load().catch((err: Error) => setError(err.message)); }} className="rounded-lg border p-2">{sellers.map((seller) => <option key={seller.id} value={seller.id}>{seller.name}</option>)}</select>}
-        <button onClick={signOut} className="rounded-lg border px-4 py-2 text-sm">{t("logout")}</button>
-      </div>
-      <section className="space-y-4">
-        <h2 className="text-lg font-bold">{t("seller_open_rfqs")}</h2>
-        {rfqs.length === 0 ? <p className="rounded-xl border bg-white p-6">{t("seller_no_open_rfqs")}</p> : rfqs.map((rfq) => {
-          const value = draft(rfq.id);
-          const quoted = rfq.quote !== null && rfq.quote !== undefined;
-          const answerable = !rfq.expired && (rfq.status === "open" || rfq.status === "quoted") && !quoted;
-          return <article key={rfq.id} className="space-y-4 rounded-xl border bg-white p-5" data-testid="seller-rfq">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-semibold">{rfq.title}</h3>
-              <span className="text-sm text-gray-600">{t(`rfq_status_${rfq.status}` as "rfq_status_open")}{rfq.expired ? ` · ${t("seller_rfq_expired")}` : ""}</span>
-            </div>
-            {rfq.description && <p className="text-sm text-gray-600">{rfq.description}</p>}
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm" dir="auto">
-              <div><dt className="inline text-gray-500">{t("seller_rfq_quantity_label")}: </dt><dd className="inline font-medium" dir="ltr">{rfq.requested_quantity}</dd></div>
-              {(rfq.budget_min || rfq.budget_max) && <div><dt className="inline text-gray-500">{t("seller_rfq_budget")}: </dt><dd className="inline font-medium" dir="ltr">{rfq.budget_min ? formatAmount(rfq.budget_min, rfq.currency, locale) : "—"} – {rfq.budget_max ? formatAmount(rfq.budget_max, rfq.currency, locale) : "—"}</dd></div>}
-              {rfq.company_name && <div><dt className="inline text-gray-500">{t("seller_rfq_buyer")}: </dt><dd className="inline font-medium">{rfq.company_name}</dd></div>}
-            </dl>
-            {quoted ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm" dir="auto">
-              <p className="font-medium">{t("seller_already_quoted")}</p>
-              <p dir="ltr">{formatAmount(rfq.quote!.amount, rfq.quote!.currency, locale)} · {t(`quote_status_${rfq.quote!.status}` as "quote_status_pending")}</p>
-              {rfq.quote!.notes && <p className="text-gray-600">{rfq.quote!.notes}</p>}
-            </div> : answerable ? <form onSubmit={(event) => submit(event, rfq)} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-              <label className="block text-sm">{t("seller_quote_amount")}<input required inputMode="decimal" value={value.amount} onChange={(e) => edit(rfq.id, { amount: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5" dir="ltr" /></label>
-              <label className="block text-sm">{t("seller_quote_notes")}<input value={value.notes} onChange={(e) => edit(rfq.id, { notes: e.target.value })} className="mt-1 w-full rounded-lg border p-2.5" /></label>
-              <button disabled={busyId === rfq.id} className="rounded-lg bg-navy-900 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{busyId === rfq.id ? t("loading") : t("seller_submit_quote")}</button>
-              <p className="text-xs text-gray-500 sm:col-span-3">{t("seller_quote_hint")}</p>
-            </form> : <p className="text-sm text-gray-500">{t("seller_rfq_expired")}</p>}
-            {sentId === rfq.id && <p role="status" className="text-sm font-medium text-emerald-700">{t("seller_quote_success")}</p>}
-          </article>;
-        })}
-      </section>
-    </>}
-  </div>;
+  );
 }

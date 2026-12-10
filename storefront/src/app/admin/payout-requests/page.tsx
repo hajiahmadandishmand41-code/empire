@@ -1,12 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { listPayoutRequests, reviewPayoutRequest, staffLogout, type PayoutRequest } from "@/lib/staff-api";
 import { formatAmount } from "@/lib/currency";
 import { useLocale } from "@/components/locale-provider";
 import { ErrorNotice } from "@/components/error-notice";
 import { StaffLogin } from "@/components/staff-login";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardFooter, DataRow } from "@/components/ui/card";
+import { TextInput } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState, InlineNotice } from "@/components/ui/states";
+
+const STATUS_TONES: Record<string, BadgeTone> = { requested: "saffron", approved: "jade", rejected: "red" };
 
 /** Staff review of payout requests.
  *
@@ -25,6 +32,7 @@ export default function AdminPayoutRequestsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [reasonFor, setReasonFor] = useState<number | null>(null);
+  const [done, setDone] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const data = await listPayoutRequests("admin");
@@ -50,12 +58,13 @@ export default function AdminPayoutRequestsPage() {
     return () => { active = false; };
   }, []);
 
-  async function review(id: number, approve: boolean) {
-    setBusyId(id); setError(null);
+  async function review(id: number, approve: boolean, seller?: string | null) {
+    setBusyId(id); setError(null); setDone(null);
     try {
       if (approve) await reviewPayoutRequest(id, true, { amount: (amounts[id] ?? "").trim() });
       else await reviewPayoutRequest(id, false, { reason });
       setReason(""); setReasonFor(null);
+      setDone(`${approve ? t("payout_status_approved") : t("payout_status_rejected")} · ${seller || t("seller")}`);
       await load();
     } catch (err) { setError((err as Error).message); }
     finally { setBusyId(null); }
@@ -63,41 +72,125 @@ export default function AdminPayoutRequestsPage() {
 
   async function signOut() { await staffLogout("admin"); setReady(false); setRequests([]); }
 
-  return <div className="mx-auto max-w-4xl space-y-6">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-3xl font-bold">{t("payout_review")}</h1>
-      <div className="flex flex-wrap gap-3 text-sm">
-        <Link href="/admin" className="rounded-lg border px-4 py-2">{t("admin_dashboard")}</Link>
-        <Link href="/admin/rfqs" className="rounded-lg border px-4 py-2">{t("admin_rfq_title")}</Link>
-      </div>
+  const open = requests.filter((request) => request.status === "requested");
+  const settled = requests.filter((request) => request.status !== "requested");
+
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-10 sm:px-6">
+      <PageHeader
+        eyebrow={t("staff_eyebrow_admin")}
+        title={t("payout_review")}
+        description={t("admin_payout_body")}
+        actions={ready ? <Button variant="outline" size="sm" onClick={signOut}>{t("logout")}</Button> : undefined}
+        navigation={[
+          { href: "/admin", label: t("admin_dashboard") },
+          { href: "/admin/rfqs", label: t("admin_rfq_title") },
+          { href: "/admin/payout-requests", label: t("payout_review_link"), current: true },
+        ]}
+      />
+
+      {!ready ? (
+        <StaffLogin audience="admin" onSuccess={() => { void load().catch((err: Error) => setError(err.message)); }} />
+      ) : (
+        <>
+          <ErrorNotice message={error} />
+          {done ? <InlineNotice tone="jade" title={done}>{t("payout_reviewed_note")}</InlineNotice> : null}
+
+          <section className="space-y-4">
+            <h2 className="flex items-baseline justify-between gap-3 text-lg font-bold text-ink">
+              {t("payout_queue")}
+              <span className="num text-sm font-medium text-ink-soft">{open.length}</span>
+            </h2>
+            {open.length === 0 ? (
+              <EmptyState icon="wallet" title={t("no_payout_requests")} message={t("payout_queue_empty_body")} />
+            ) : open.map((request) => (
+              <Card as="article" key={request.id} data-testid="payout-request">
+                <CardBody className="space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="eyebrow">{t("seller")}</p>
+                      <p className="mt-1 font-bold text-ink" dir="ltr">{request.seller_name || request.seller_id}</p>
+                    </div>
+                    <Badge tone={STATUS_TONES[request.status] ?? "gray"}>{t(`payout_status_${request.status}` as "payout_status_requested")}</Badge>
+                  </div>
+                  <dl>
+                    <DataRow label={t("payout_expected_amount")} value={formatAmount(request.expected_amount ?? "0", request.currency, locale)} dir="ltr" />
+                    {request.minimum_payout_amount && Number(request.minimum_payout_amount) > 0 ? (
+                      <DataRow label={t("payout_minimum_amount")} value={formatAmount(request.minimum_payout_amount, request.currency, locale)} dir="ltr" />
+                    ) : null}
+                    <DataRow label={t("currency")} value={request.currency} dir="ltr" />
+                  </dl>
+                  {request.note ? <p className="rounded-2xl bg-paper-deep/60 px-4 py-3 text-sm leading-6 text-ink-soft">{request.note}</p> : null}
+                </CardBody>
+                <CardFooter className="space-y-3">
+                  <TextInput
+                    label={t("payout_confirm_amount")}
+                    inputMode="decimal"
+                    dir="ltr"
+                    required
+                    value={amounts[request.id] ?? ""}
+                    onChange={(e) => setAmounts({ ...amounts, [request.id]: e.target.value })}
+                    className="max-w-48"
+                  />
+                  <div className="flex flex-wrap items-end gap-2">
+                    <Button
+                      size="sm"
+                      variant="accent"
+                      busy={busyId === request.id}
+                      busyLabel={t("loading")}
+                      disabled={!(amounts[request.id] ?? "").trim()}
+                      onClick={() => review(request.id, true, request.seller_name)}
+                    >
+                      {t("approve")}
+                    </Button>
+                    <TextInput
+                      label={t("rejection_reason")}
+                      value={reasonFor === request.id ? reason : ""}
+                      onFocus={() => setReasonFor(request.id)}
+                      onChange={(e) => { setReasonFor(request.id); setReason(e.target.value); }}
+                      className="min-w-48 flex-1"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-red-700"
+                      busy={busyId === request.id}
+                      busyLabel={t("loading")}
+                      disabled={reasonFor !== request.id || !reason.trim()}
+                      onClick={() => review(request.id, false, request.seller_name)}
+                    >
+                      {t("reject")}
+                    </Button>
+                  </div>
+                </CardFooter>
+              </Card>
+            ))}
+          </section>
+
+          {settled.length ? (
+            <section className="space-y-3">
+              <h2 className="text-lg font-bold text-ink">{t("payout_settled")}</h2>
+              <ul className="space-y-3">
+                {settled.map((request) => (
+                  <Card as="li" key={request.id} tone="quiet">
+                    <CardBody className="space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <p className="font-semibold text-ink" dir="ltr">{request.seller_name || request.seller_id}</p>
+                        <Badge tone={STATUS_TONES[request.status] ?? "gray"}>{t(`payout_status_${request.status}` as "payout_status_requested")}</Badge>
+                      </div>
+                      <dl>
+                        {request.payout_amount ? <DataRow label={t("payout_paid_amount")} value={formatAmount(request.payout_amount, request.currency, locale)} dir="ltr" /> : null}
+                        {request.payout_id ? <DataRow label={t("payout_id")} value={<span className="font-mono text-xs">{request.payout_id}</span>} dir="ltr" /> : null}
+                        {request.rejection_reason ? <DataRow label={t("rejection_reason")} value={request.rejection_reason} /> : null}
+                      </dl>
+                    </CardBody>
+                  </Card>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      )}
     </div>
-    <ErrorNotice message={error} />
-    {!ready ? <StaffLogin audience="admin" onSuccess={() => { void load().catch((err: Error) => setError(err.message)); }} /> : <>
-      <div className="flex justify-end"><button onClick={signOut} className="rounded-lg border px-4 py-2 text-sm">{t("logout")}</button></div>
-      {requests.length === 0 ? <p className="rounded-xl border bg-white p-6">{t("no_payout_requests")}</p> : <div className="space-y-4">
-        {requests.map((request) => <article key={request.id} className="space-y-3 rounded-xl border bg-white p-5" data-testid="payout-request">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-semibold">{request.seller_name || request.seller_id}</span>
-            <span className="text-sm">{t(`payout_status_${request.status}` as "payout_status_requested")}</span>
-          </div>
-          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            <div><dt className="inline text-gray-500">{t("payout_expected_amount")}: </dt><dd className="inline font-semibold" dir="ltr">{formatAmount(request.expected_amount ?? "0", request.currency, locale)}</dd></div>
-            {request.minimum_payout_amount && Number(request.minimum_payout_amount) > 0 && <div><dt className="inline text-gray-500">{t("payout_minimum_amount")}: </dt><dd className="inline" dir="ltr">{formatAmount(request.minimum_payout_amount, request.currency, locale)}</dd></div>}
-            {request.payout_amount && <div><dt className="inline text-gray-500">{t("payout_paid_amount")}: </dt><dd className="inline font-semibold" dir="ltr">{formatAmount(request.payout_amount, request.currency, locale)}</dd></div>}
-            {request.payout_id && <div><dt className="inline text-gray-500">{t("payout_id")}: </dt><dd className="inline text-xs" dir="ltr">{request.payout_id}</dd></div>}
-          </dl>
-          {request.note && <p className="text-sm text-gray-600">{request.note}</p>}
-          {request.rejection_reason && <p className="text-sm text-red-700">{t("rejection_reason")}: {request.rejection_reason}</p>}
-          {request.status === "requested" && <div className="flex flex-wrap items-end gap-3 border-t pt-3">
-            <label className="block text-sm">{t("payout_confirm_amount")}
-              <input required inputMode="decimal" value={amounts[request.id] ?? ""} onChange={(e) => setAmounts({ ...amounts, [request.id]: e.target.value })} className="mt-1 w-40 rounded-lg border p-2 text-sm" dir="ltr" />
-            </label>
-            <button disabled={busyId === request.id || !(amounts[request.id] ?? "").trim()} onClick={() => review(request.id, true)} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm text-white disabled:opacity-50">{t("approve")}</button>
-            <input value={reasonFor === request.id ? reason : ""} onFocus={() => setReasonFor(request.id)} onChange={(e) => { setReasonFor(request.id); setReason(e.target.value); }} placeholder={t("rejection_reason")} className="min-w-48 flex-1 rounded-lg border p-2 text-sm" />
-            <button disabled={busyId === request.id || reasonFor !== request.id || !reason.trim()} onClick={() => review(request.id, false)} className="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700 disabled:opacity-50">{t("reject")}</button>
-          </div>}
-        </article>)}
-      </div>}
-    </>}
-  </div>;
+  );
 }

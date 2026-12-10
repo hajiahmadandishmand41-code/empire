@@ -27,12 +27,12 @@ export function Benefits({ locale }: { locale: Locale }) {
       />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {BENEFITS.map((benefit) => (
-          <li key={benefit.title} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card">
+          <li key={benefit.title} className="rounded-2xl border border-line bg-white p-5 shadow-card">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-jade-50 text-jade-700">
               <Icon name={benefit.icon} className="h-5.5 w-5.5" />
             </span>
-            <h3 className="mt-3.5 text-sm font-bold leading-6 text-navy-950">{t(benefit.title)}</h3>
-            <p className="mt-1.5 text-xs leading-6 text-gray-500">{t(benefit.body)}</p>
+            <h3 className="mt-3.5 text-sm font-bold leading-6 text-ink">{t(benefit.title)}</h3>
+            <p className="mt-1.5 text-xs leading-6 text-ink-soft">{t(benefit.body)}</p>
           </li>
         ))}
       </ul>

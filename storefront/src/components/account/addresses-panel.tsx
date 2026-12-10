@@ -93,8 +93,8 @@ export function AddressesPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-navy-950">{t("addresses_title")}</h2>
-          <p className="mt-1 text-sm text-gray-500">{t("addresses_subtitle")}</p>
+          <h2 className="text-lg font-bold text-ink">{t("addresses_title")}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{t("addresses_subtitle")}</p>
         </div>
         {draft ? (
           <Button variant="outline" size="sm" onClick={close}>{t("cancel")}</Button>
@@ -129,16 +129,16 @@ export function AddressesPanel({
             <Card key={address.id ?? region(address)} as="article">
               <CardBody className="space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="text-sm font-bold text-navy-950">
+                  <p className="text-sm font-bold text-ink">
                     {address.full_name || `${address.first_name} ${address.last_name}`.trim()}
                   </p>
                   {address.is_default_shipping || address.is_default_billing ? (
                     <Badge tone="jade">{t("address_default")}</Badge>
                   ) : null}
                 </div>
-                <p className="text-sm leading-6 text-gray-600">{region(address)}</p>
-                <p className="text-sm text-gray-600" dir="ltr">{address.phone}</p>
-                <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3">
+                <p className="text-sm leading-6 text-ink-soft">{region(address)}</p>
+                <p className="text-sm text-ink-soft" dir="ltr">{address.phone}</p>
+                <div className="flex flex-wrap gap-2 border-t border-line/60 pt-3">
                   <Button variant="ghost" size="sm" onClick={() => openEdit(address)}>{t("address_edit")}</Button>
                   <Button variant="ghost" size="sm" disabled={busy} onClick={() => remove(address)}>{t("address_delete")}</Button>
                 </div>

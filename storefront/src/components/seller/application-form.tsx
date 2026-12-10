@@ -79,11 +79,11 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-jade-50">
             <Icon name="check" className="h-7 w-7 text-jade-700" />
           </span>
-          <h2 className="mt-4 text-lg font-extrabold tracking-tight text-navy-950">{t("seller_application_done_title")}</h2>
-          <p className="mt-2 max-w-md text-sm leading-7 text-gray-600">{t("seller_application_done_body")}</p>
+          <h2 className="mt-4 text-lg font-extrabold tracking-tight text-ink">{t("seller_application_done_title")}</h2>
+          <p className="mt-2 max-w-md text-sm leading-7 text-ink-soft">{t("seller_application_done_body")}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Link href="/login" className="inline-flex h-11 items-center justify-center rounded-xl bg-navy-900 px-5 text-sm font-bold text-white transition-colors hover:bg-navy-800">{t("login")}</Link>
-            <Link href="/products" className="inline-flex h-11 items-center justify-center rounded-xl border border-navy-900/20 px-5 text-sm font-bold text-navy-900 transition-colors hover:bg-navy-900/5">{t("catalog_title")}</Link>
+            <Link href="/products" className="inline-flex h-11 items-center justify-center rounded-xl border border-navy-900/20 px-5 text-sm font-bold text-ink transition-colors hover:bg-navy-900/5">{t("catalog_title")}</Link>
           </div>
         </div>
       </Card>
@@ -105,7 +105,7 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
 
         {/* ------------------------------------------------- shop identity */}
         <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-navy-950">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
             <Icon name="store" className="h-4 w-4 text-jade-700" />
             {t("seller_form_identity")}
           </h2>
@@ -136,11 +136,11 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
 
         {/* ------------------------------------------------------ categories */}
         <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-navy-950">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
             <Icon name="grid" className="h-4 w-4 text-jade-700" />
             {t("seller_form_categories")}
           </h2>
-          <p className="mt-1 text-xs leading-6 text-gray-500">{t("seller_categories_hint")}</p>
+          <p className="mt-1 text-xs leading-6 text-ink-soft">{t("seller_categories_hint")}</p>
           {categories.length ? (
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {categories.map((category) => (
@@ -148,13 +148,13 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
               ))}
             </div>
           ) : (
-            <p className="mt-3 text-sm text-gray-500">{t("seller_categories_unavailable")}</p>
+            <p className="mt-3 text-sm text-ink-soft">{t("seller_categories_unavailable")}</p>
           )}
         </section>
 
         {/* ------------------------------------------------- contact & place */}
         <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-navy-950">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
             <Icon name="pin" className="h-4 w-4 text-jade-700" />
             {t("seller_form_contact")}
           </h2>
@@ -177,7 +177,7 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
 
         {/* ------------------------------------------------------- about you */}
         <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-navy-950">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
             <Icon name="edit" className="h-4 w-4 text-jade-700" />
             {t("seller_form_about")}
           </h2>
@@ -188,11 +188,11 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
 
         {/* ------------------------------------------------------ credentials */}
         <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-navy-950">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
             <Icon name="lock" className="h-4 w-4 text-jade-700" />
             {t("seller_form_account")}
           </h2>
-          <p className="mt-1 text-xs leading-6 text-gray-500">{t("seller_account_hint")}</p>
+          <p className="mt-1 text-xs leading-6 text-ink-soft">{t("seller_account_hint")}</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <TextInput
               name="password"
@@ -219,11 +219,11 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
           </div>
         </section>
 
-        <div className="border-t border-gray-100 pt-5">
+        <div className="border-t border-line/60 pt-5">
           <Button type="submit" block busy={busy} busyLabel={t("seller_submitting")} iconStart={<Icon name="store" className="h-4 w-4" />}>
             {t("become_seller")}
           </Button>
-          <p className="mt-3 text-center text-xs leading-6 text-gray-500">{t("seller_apply_terms_note")}</p>
+          <p className="mt-3 text-center text-xs leading-6 text-ink-soft">{t("seller_apply_terms_note")}</p>
         </div>
       </form>
     </Card>

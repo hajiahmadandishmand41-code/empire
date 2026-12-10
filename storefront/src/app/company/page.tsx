@@ -18,5 +18,5 @@ export default function CompanyPage() {
     })();
     return () => { active = false; };
   }, []);
-  return <div className="space-y-6"><h1 className="text-3xl font-bold">{t("company_account")}</h1><ErrorNotice message={error} />{loading ? <p>{t("loading")}</p> : !signedIn() ? <Link href="/login" className="text-emerald-700 underline">{t("login")}</Link> : companies.length === 0 ? <p>{t("no_companies")}</p> : <div className="grid gap-4 sm:grid-cols-2">{companies.map((company) => <article key={company.id} className="rounded-xl border bg-white p-6"><h2 className="font-bold">{company.name}</h2><Link href="/checkout" className="mt-4 inline-block text-emerald-700 underline">{t("checkout")}</Link></article>)}</div>}</div>;
+  return <div className="space-y-6"><h1 className="text-3xl font-bold">{t("company_account")}</h1><ErrorNotice message={error} />{loading ? <p>{t("loading")}</p> : !signedIn() ? <Link href="/login" className="text-jade-700 underline">{t("login")}</Link> : companies.length === 0 ? <p>{t("no_companies")}</p> : <div className="grid gap-4 sm:grid-cols-2">{companies.map((company) => <article key={company.id} className="rounded-xl border bg-white p-6"><h2 className="font-bold">{company.name}</h2><Link href="/checkout" className="mt-4 inline-block text-jade-700 underline">{t("checkout")}</Link></article>)}</div>}</div>;
 }

@@ -91,7 +91,7 @@ export function FilterPanel({
         <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} aria-expanded={open} iconStart={<Icon name="filter" className="h-4 w-4" />}>
           {t("filters_toggle")}
         </Button>
-        <p className="num text-xs text-gray-500">{t("results_count", { count: formatCount(resultCount, locale) })}</p>
+        <p className="num text-xs text-ink-soft">{t("results_count", { count: formatCount(resultCount, locale) })}</p>
       </div>
 
       {open ? (
@@ -113,7 +113,7 @@ export function FilterPanel({
         )}
       >
         <div className="mb-4 flex items-center justify-between gap-3 lg:mb-4">
-          <h2 className="flex items-center gap-2 text-sm font-extrabold text-navy-950">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-ink">
             <Icon name="filter" className="h-4 w-4 text-jade-700" />
             {t("filters_title")}
           </h2>
@@ -121,7 +121,7 @@ export function FilterPanel({
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t("close")}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep lg:hidden"
           >
             <Icon name="close" className="h-5 w-5" />
           </button>
@@ -129,13 +129,13 @@ export function FilterPanel({
 
         <form ref={formRef} method="get" action={base} onSubmit={(event) => { event.preventDefault(); submit(); }} className="space-y-6 lg:sticky lg:top-32">
           <div>
-            <label htmlFor="catalog-sort" className="mb-1.5 block text-xs font-bold text-navy-900">{t("sort_label")}</label>
+            <label htmlFor="catalog-sort" className="mb-1.5 block text-xs font-bold text-ink">{t("sort_label")}</label>
             <select
               id="catalog-sort"
               name="sort"
               defaultValue={one("sort") || SORTS[0].id}
               onChange={submit}
-              className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:border-jade-500"
+              className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus-visible:border-jade-500"
             >
               {SORTS.map((sort) => <option key={sort.id} value={sort.id}>{t(sort.key)}</option>)}
             </select>
@@ -143,13 +143,13 @@ export function FilterPanel({
 
           {categories?.options?.length ? (
             <fieldset>
-              <legend className="mb-2 text-xs font-bold text-navy-900">{t("filter_category")}</legend>
+              <legend className="mb-2 text-xs font-bold text-ink">{t("filter_category")}</legend>
               <div className="space-y-1">
                 {categories.options.map((option) => (
-                  <label key={option.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-navy-800 transition-colors hover:bg-navy-50">
+                  <label key={option.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors hover:bg-paper-deep">
                     <input type="radio" name="category" value={option.id} defaultChecked={one("category") === option.id} onChange={submit} className="h-4 w-4 accent-jade-700" />
                     <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                    {option.count != null ? <span className="num shrink-0 text-2xs text-gray-400">{formatCount(option.count, locale)}</span> : null}
+                    {option.count != null ? <span className="num shrink-0 text-2xs text-ink-soft/70">{formatCount(option.count, locale)}</span> : null}
                   </label>
                 ))}
               </div>
@@ -158,40 +158,40 @@ export function FilterPanel({
 
           {price ? (
             <fieldset>
-              <legend className="mb-2 text-xs font-bold text-navy-900">{t("filter_price_range")}</legend>
+              <legend className="mb-2 text-xs font-bold text-ink">{t("filter_price_range")}</legend>
               <div className="flex items-center gap-2">
                 <label htmlFor="catalog-min" className="sr-only">{t("filter_price_min")}</label>
-                <input id="catalog-min" name="min" type="number" min={0} inputMode="numeric" defaultValue={one("min")} placeholder={t("filter_price_min")} className="num h-10 w-full rounded-lg border border-gray-300 px-2.5 text-sm outline-none focus-visible:border-jade-500" />
-                <span aria-hidden="true" className="shrink-0 text-gray-400">–</span>
+                <input id="catalog-min" name="min" type="number" min={0} inputMode="numeric" defaultValue={one("min")} placeholder={t("filter_price_min")} className="num h-10 w-full rounded-lg border border-line px-2.5 text-sm outline-none focus-visible:border-jade-500" />
+                <span aria-hidden="true" className="shrink-0 text-ink-soft/70">–</span>
                 <label htmlFor="catalog-max" className="sr-only">{t("filter_price_max")}</label>
-                <input id="catalog-max" name="max" type="number" min={0} inputMode="numeric" defaultValue={one("max")} placeholder={t("filter_price_max")} className="num h-10 w-full rounded-lg border border-gray-300 px-2.5 text-sm outline-none focus-visible:border-jade-500" />
+                <input id="catalog-max" name="max" type="number" min={0} inputMode="numeric" defaultValue={one("max")} placeholder={t("filter_price_max")} className="num h-10 w-full rounded-lg border border-line px-2.5 text-sm outline-none focus-visible:border-jade-500" />
               </div>
             </fieldset>
           ) : null}
 
           {availability?.options?.length ? (
             <fieldset>
-              <legend className="mb-2 text-xs font-bold text-navy-900">{t("filter_availability")}</legend>
-              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-navy-800 transition-colors hover:bg-navy-50">
+              <legend className="mb-2 text-xs font-bold text-ink">{t("filter_availability")}</legend>
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors hover:bg-paper-deep">
                 <input type="checkbox" name="stock" value="1" defaultChecked={one("stock") === "1"} onChange={submit} className="h-4 w-4 accent-jade-700" />
                 <span className="flex-1">{t("filter_in_stock_only")}</span>
-                {inStockCount != null ? <span className="num text-2xs text-gray-400">{formatCount(inStockCount, locale)}</span> : null}
+                {inStockCount != null ? <span className="num text-2xs text-ink-soft/70">{formatCount(inStockCount, locale)}</span> : null}
               </label>
             </fieldset>
           ) : null}
 
           {optionGroups.map((group) => group.options?.length ? (
             <fieldset key={group.id}>
-              <legend className="mb-2 text-xs font-bold text-navy-900">{group.label || group.name}</legend>
+              <legend className="mb-2 text-xs font-bold text-ink">{group.label || group.name}</legend>
               <div className="space-y-1">
                 {group.options.map((option) => (
-                  <label key={option.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-navy-800 transition-colors hover:bg-navy-50">
+                  <label key={option.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors hover:bg-paper-deep">
                     <input type="checkbox" name="ov" value={option.id} defaultChecked={selectedOptions.has(option.id)} onChange={submit} className="h-4 w-4 accent-jade-700" />
                     {option.color_code ? (
-                      <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded-full border border-gray-300" style={{ backgroundColor: option.color_code }} />
+                      <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded-full border border-line" style={{ backgroundColor: option.color_code }} />
                     ) : null}
                     <span className="min-w-0 flex-1 truncate">{option.label || option.name}</span>
-                    {option.count != null ? <span className="num shrink-0 text-2xs text-gray-400">{formatCount(option.count, locale)}</span> : null}
+                    {option.count != null ? <span className="num shrink-0 text-2xs text-ink-soft/70">{formatCount(option.count, locale)}</span> : null}
                   </label>
                 ))}
               </div>

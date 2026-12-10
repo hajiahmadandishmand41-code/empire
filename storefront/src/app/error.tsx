@@ -23,7 +23,7 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
       {error.digest ? (
         // A reference the operator can match against server logs, with no
         // detail from the failure itself.
-        <p className="num mt-4 text-center text-2xs text-gray-400">{error.digest}</p>
+        <p className="num mt-4 text-center text-2xs text-ink-soft/70">{error.digest}</p>
       ) : null}
     </div>
   );

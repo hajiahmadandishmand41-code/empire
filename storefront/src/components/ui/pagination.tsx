@@ -29,31 +29,31 @@ export function Pagination({
   return (
     <nav aria-label="pagination" className="mt-8 flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? (
-        <Link href={pageHref(searchParams, page - 1, base)} className={cx(item, "border-gray-300 bg-white text-navy-800 hover:border-navy-300 hover:bg-navy-50")} rel="prev">
+        <Link href={pageHref(searchParams, page - 1, base)} className={cx(item, "border-line bg-white text-ink hover:border-navy-300 hover:bg-paper-deep")} rel="prev">
           <Icon name="chevronStart" className="h-4 w-4" />
           <span className="sr-only sm:not-sr-only sm:ms-1">{prevLabel}</span>
         </Link>
       ) : null}
       {from > 1 ? (
-        <Link href={pageHref(searchParams, 1, base)} className={cx(item, "border-gray-300 bg-white text-navy-800 hover:border-navy-300 hover:bg-navy-50")}>
+        <Link href={pageHref(searchParams, 1, base)} className={cx(item, "border-line bg-white text-ink hover:border-navy-300 hover:bg-paper-deep")}>
           <span className="num">{formatCount(1, locale)}</span>
         </Link>
       ) : null}
-      {from > 2 ? <span className="px-1 text-gray-400">…</span> : null}
+      {from > 2 ? <span className="px-1 text-ink-soft/70">…</span> : null}
       {window.map((value) => (
         <Link
           key={value}
           href={pageHref(searchParams, value, base)}
           aria-current={value === page ? "page" : undefined}
-          className={cx(item, value === page ? "border-navy-900 bg-navy-900 text-white" : "border-gray-300 bg-white text-navy-800 hover:bg-navy-50")}
+          className={cx(item, value === page ? "border-navy-900 bg-navy-900 text-white" : "border-line bg-white text-ink hover:bg-paper-deep")}
         >
           <span className="num">{formatCount(value, locale)}</span>
         </Link>
       ))}
-      {to < totalPages - 1 ? <span className="px-1 text-gray-400">…</span> : null}
-      {to < totalPages ? <Link href={pageHref(searchParams, totalPages, base)} className={cx(item, "border-gray-300 bg-white text-navy-800 hover:bg-navy-50")}><span className="num">{totalPages}</span></Link> : null}
+      {to < totalPages - 1 ? <span className="px-1 text-ink-soft/70">…</span> : null}
+      {to < totalPages ? <Link href={pageHref(searchParams, totalPages, base)} className={cx(item, "border-line bg-white text-ink hover:bg-paper-deep")}><span className="num">{totalPages}</span></Link> : null}
       {page < totalPages ? (
-        <Link href={pageHref(searchParams, page + 1, base)} className={cx(item, "border-gray-300 bg-white text-navy-800 hover:border-navy-300 hover:bg-navy-50")} rel="next">
+        <Link href={pageHref(searchParams, page + 1, base)} className={cx(item, "border-line bg-white text-ink hover:border-navy-300 hover:bg-paper-deep")} rel="next">
           <span className="sr-only sm:not-sr-only sm:me-1">{nextLabel}</span>
           <Icon name="chevronEnd" className="h-4 w-4" />
         </Link>

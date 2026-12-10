@@ -36,8 +36,8 @@ export default async function PoliciesPage() {
       <Breadcrumbs items={crumbs} className="mb-5" />
 
       <header className="mb-7">
-        <h1 className="text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">{t("policies_title")}</h1>
-        <p className="mt-3 text-base leading-8 text-gray-600">{t("policies_subtitle")}</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t("policies_title")}</h1>
+        <p className="mt-3 text-base leading-8 text-ink-soft">{t("policies_subtitle")}</p>
       </header>
 
       {failed ? (
@@ -56,16 +56,16 @@ export default async function PoliciesPage() {
             <li key={policy.id}>
               <Card className="flex h-full flex-col p-5 transition-shadow hover:shadow-raised">
                 <a href={`/policies/${policy.slug}`} className="group flex-1">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-50">
-                    <Icon name="shield" className="h-5 w-5 text-navy-700" />
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-paper-deep">
+                    <Icon name="shield" className="h-5 w-5 text-ink" />
                   </span>
-                  <h2 className="mt-3 text-base font-bold text-navy-950 group-hover:text-jade-800">{policy.name}</h2>
+                  <h2 className="mt-3 text-base font-bold text-ink group-hover:text-jade-800">{policy.name}</h2>
                   {policy.body ? (
-                    <p className="mt-1.5 line-clamp-3 text-sm leading-7 text-gray-600">{policy.body}</p>
+                    <p className="mt-1.5 line-clamp-3 text-sm leading-7 text-ink-soft">{policy.body}</p>
                   ) : null}
                 </a>
                 {policy.updated_at ? (
-                  <p className="num mt-4 border-t border-gray-100 pt-3 text-xs text-gray-500">
+                  <p className="num mt-4 border-t border-line/60 pt-3 text-xs text-ink-soft">
                     {t("policy_updated", { date: formatDate(policy.updated_at, locale) })}
                   </p>
                 ) : null}

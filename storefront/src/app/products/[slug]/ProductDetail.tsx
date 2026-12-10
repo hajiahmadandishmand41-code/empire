@@ -104,7 +104,7 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
     <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
       {/* --------------------------------------------------------- gallery */}
       <div>
-        <div className="relative aspect-square overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
+        <div className="relative aspect-square overflow-hidden rounded-2xl border border-line bg-paper-deep">
           {current ? (
             <Image
               src={current.src}
@@ -120,7 +120,7 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
             </span>
           )}
           {product.seller?.name ? (
-            <span className="absolute top-3 start-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-2xs font-bold text-navy-900 shadow-card backdrop-blur-sm">
+            <span className="absolute top-3 start-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-2xs font-bold text-ink shadow-card backdrop-blur-sm">
               <Icon name="shield" className="h-3.5 w-3.5 text-jade-600" />
               {t("badge_verified")}
             </span>
@@ -129,7 +129,7 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
 
         {images.length > 1 ? (
           <>
-            <p className="num mt-3 text-center text-2xs text-gray-500">
+            <p className="num mt-3 text-center text-2xs text-ink-soft">
               {t("image_counter", { index: formatCount(Math.min(activeImage, images.length - 1) + 1, locale), total: formatCount(images.length, locale) })}
             </p>
             <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t("gallery_label")}>
@@ -141,8 +141,8 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
                   aria-current={index === activeImage}
                   aria-label={t("image_counter", { index: formatCount(index + 1, locale), total: formatCount(images.length, locale) })}
                   className={cx(
-                    "relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-gray-100 transition-colors",
-                    index === activeImage ? "border-jade-600" : "border-transparent hover:border-navy-200",
+                    "relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-paper-deep transition-colors",
+                    index === activeImage ? "border-jade-600" : "border-transparent hover:border-line",
                   )}
                 >
                   <Image src={image.src} alt="" fill sizes="64px" className="object-cover" />
@@ -155,17 +155,17 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
 
       {/* --------------------------------------------------- purchase panel */}
       <section className="min-w-0">
-        <h1 className="text-2xl font-extrabold leading-9 tracking-tight text-navy-950 sm:text-3xl" data-testid="product-title">
+        <h1 className="text-2xl font-extrabold leading-9 tracking-tight text-ink sm:text-3xl" data-testid="product-title">
           {product.name}
         </h1>
 
         {variant?.sku ? (
-          <p className="num mt-2 text-xs text-gray-500">SKU: <span dir="ltr">{variant.sku}</span></p>
+          <p className="num mt-2 text-xs text-ink-soft">SKU: <span dir="ltr">{variant.sku}</span></p>
         ) : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="product-price">
           <Price amount={price?.amount} currency={currency} locale={locale} compareAt={compareAt} size="xl" />
-          {carton && carton > 1 ? <span className="text-xs text-gray-500">{t("per_unit")}</span> : null}
+          {carton && carton > 1 ? <span className="text-xs text-ink-soft">{t("per_unit")}</span> : null}
         </div>
 
         <p className={cx("mt-2 flex items-center gap-1.5 text-sm font-semibold", purchasable ? "text-jade-700" : "text-red-700")}>
@@ -176,12 +176,12 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
         {/* Variant selection, grouped by the option types the store publishes. */}
         {variants.length > 1 ? (
           <div className="mt-6">
-            <label htmlFor="variant-select" className="mb-1.5 block text-xs font-bold text-navy-900">{t("select_variant")}</label>
+            <label htmlFor="variant-select" className="mb-1.5 block text-xs font-bold text-ink">{t("select_variant")}</label>
             <select
               id="variant-select"
               value={variantId}
               onChange={(event) => chooseVariant(event.target.value)}
-              className="h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm outline-none focus-visible:border-jade-500"
+              className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus-visible:border-jade-500"
             >
               {variants.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -198,7 +198,7 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
           <Card className="mt-6">
             <div className="flex items-center gap-2 px-4 pt-4">
               <Icon name="package" className="h-4 w-4 text-jade-700" />
-              <h2 className="text-sm font-bold text-navy-950">{t("wholesale_section_title")}</h2>
+              <h2 className="text-sm font-bold text-ink">{t("wholesale_section_title")}</h2>
               <Badge tone="navy" className="ms-auto">{t("badge_wholesale")}</Badge>
             </div>
             <div className="space-y-0 px-4 py-3 text-sm">
@@ -207,7 +207,7 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
               {carton && carton > 1 ? <DataRow label={t("per_carton")} value={<span className="num font-bold">{formatCount(carton, locale)}</span>} /> : null}
               {variant?.purchase_unit ? <DataRow label={t("unit")} value={variant.purchase_unit} /> : null}
             </div>
-            <p className="border-t border-gray-100 px-4 py-3 text-xs leading-6 text-gray-500">
+            <p className="border-t border-line/60 px-4 py-3 text-xs leading-6 text-ink-soft">
               {multiple > 1 ? t("order_multiple_notice") : t("wholesale_section_body")}
               {carton && carton > 1 ? ` ${t("carton_notice", { count: formatCount(carton, locale) })}` : ""}
             </p>
@@ -217,14 +217,14 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
         {/* Quantity + add to cart */}
         <div className="mt-6 flex flex-wrap items-end gap-3">
           <div>
-            <label htmlFor="quantity" className="mb-1.5 block text-xs font-bold text-navy-900">{t("select_quantity")}</label>
-            <div className="flex h-12 items-center rounded-xl border border-gray-300 bg-white">
+            <label htmlFor="quantity" className="mb-1.5 block text-xs font-bold text-ink">{t("select_quantity")}</label>
+            <div className="flex h-12 items-center rounded-xl border border-line bg-white">
               <button
                 type="button"
                 onClick={() => setQuantity((value) => normalize(value - multiple))}
                 disabled={quantity <= minimum}
                 aria-label={t("decrease_quantity")}
-                className="flex h-full w-11 items-center justify-center rounded-s-xl text-navy-700 transition-colors hover:bg-navy-50 disabled:text-gray-300"
+                className="flex h-full w-11 items-center justify-center rounded-s-xl text-ink transition-colors hover:bg-paper-deep disabled:text-ink-soft/50"
               >
                 <Icon name="minus" className="h-4 w-4" />
               </button>
@@ -238,13 +238,13 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
                 onChange={(event) => setQuantity(Number(event.target.value))}
                 onBlur={(event) => event.target.value = String(normalize(Number(event.target.value)))}
                 aria-label={t("quantity")}
-                className="num h-full w-16 border-x border-gray-200 text-center text-sm font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                className="num h-full w-16 border-x border-line text-center text-sm font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
               />
               <button
                 type="button"
                 onClick={() => setQuantity((value) => normalize(value + multiple))}
                 aria-label={t("increase_quantity")}
-                className="flex h-full w-11 items-center justify-center rounded-e-xl text-navy-700 transition-colors hover:bg-navy-50"
+                className="flex h-full w-11 items-center justify-center rounded-e-xl text-ink transition-colors hover:bg-paper-deep"
               >
                 <Icon name="plus" className="h-4 w-4" />
               </button>
@@ -274,7 +274,7 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
 
         <Link
           href={`/rfq?variant=${encodeURIComponent(variant?.id ?? product.default_variant_id)}&quantity=${normalize(quantity)}`}
-          className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-navy-200 bg-white text-sm font-bold text-navy-900 transition-colors hover:border-navy-300 hover:bg-navy-50"
+          className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white text-sm font-bold text-ink transition-colors hover:border-navy-300 hover:bg-paper-deep"
         >
           <Icon name="quote" className="h-4 w-4 text-jade-700" />
           {t("request_quote_for_product")}
@@ -286,7 +286,7 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
         {product.seller ? (
           <Card className="mt-6">
             <div className="flex items-center gap-3 p-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-navy-50">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-paper-deep">
                 {sameOriginMedia(product.seller.square_logo_url || product.seller.logo_url) ? (
                   <Image src={sameOriginMedia(product.seller.square_logo_url || product.seller.logo_url) as string} alt={t("vendor_logo_alt")} fill sizes="48px" className="object-cover" />
                 ) : (
@@ -294,15 +294,15 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-2xs font-semibold text-gray-500">{t("seller_card_title")}</p>
-                <p className="truncate text-sm font-bold text-navy-950">{product.seller.name}</p>
+                <p className="text-2xs font-semibold text-ink-soft">{t("seller_card_title")}</p>
+                <p className="truncate text-sm font-bold text-ink">{product.seller.name}</p>
                 <p className="mt-0.5 flex items-center gap-1 text-2xs font-semibold text-jade-700">
                   <Icon name="shield" className="h-3 w-3" />
                   {t("seller_card_verified")}
                 </p>
               </div>
               {sellerHref ? (
-                <Link href={sellerHref} className="shrink-0 rounded-lg border border-navy-200 px-3 py-2 text-xs font-bold text-navy-900 transition-colors hover:bg-navy-50">
+                <Link href={sellerHref} className="shrink-0 rounded-lg border border-line px-3 py-2 text-xs font-bold text-ink transition-colors hover:bg-paper-deep">
                   {t("visit_seller_store")}
                 </Link>
               ) : null}
@@ -313,17 +313,17 @@ export function ProductDetail({ product, apiError }: { product: Product; apiErro
         {/* Shipping and payment, stated as what is actually configured. */}
         <Card className="mt-4">
           <div className="space-y-0 p-4 text-sm">
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-navy-950">
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
               <Icon name="truck" className="h-4 w-4 text-jade-700" />
               {t("shipping_title")}
             </h2>
             <DataRow label={t("hero_trust_delivery")} value={<Icon name="check" className="h-4 w-4 text-jade-600" />} />
             <DataRow label={t("cash_on_delivery")} value={<Icon name="check" className="h-4 w-4 text-jade-600" />} />
           </div>
-          <p className="border-t border-gray-100 px-4 py-3 text-xs leading-6 text-gray-500">{t("shipping_body")}</p>
+          <p className="border-t border-line/60 px-4 py-3 text-xs leading-6 text-ink-soft">{t("shipping_body")}</p>
         </Card>
 
-        <p className="num mt-4 text-2xs text-gray-400">
+        <p className="num mt-4 text-2xs text-ink-soft/70">
           {SITE.name} · {t("currency_afn")}
         </p>
       </section>
