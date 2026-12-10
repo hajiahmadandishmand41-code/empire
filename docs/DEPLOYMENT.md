@@ -9,7 +9,9 @@ The approved target is four independently deployable parts:
 3. **Admin Dashboard** — Vite/React application in `apps/dashboard`.
 4. **Seller Dashboard** — Vite/React application in `apps/seller-dashboard`.
 
-This is the target topology, not evidence that all four deployments exist. No production deployment has been performed. The current Render/Vercel project mapping must be verified before connecting production domains or environment variables.
+This is the approved target topology. The current Vercel account has three Production-target deployments in `READY` state on `main` commit `837c0b1`: Storefront (`empire-dprj`, Next.js), Admin Dashboard (`empire`, Vite with `@spree/dashboard 6.0.4`), and Seller Dashboard (`empire-ljxs`, Vite with `@spree/seller-dashboard 6.0.4`). This confirms deployment builds, not end-to-end API readiness. No Empire Backend service is deployed on Render. All three Vercel projects currently have only default `vercel.app` domains, no custom domain, and SSO protection set to `all_except_custom_domains`; the default URLs are therefore not a public launch setup.
+
+The current project-level Vercel environment inventories do not contain the required application connection variables `API_INTERNAL_URL`, `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY`, or `VITE_SPREE_API_URL`. No Vercel rewrite routes are configured. Do not treat the Production deployment state as proof that the frontends can reach the Backend.
 
 ## Local / CI stack (Docker Compose)
 
@@ -123,7 +125,13 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm build
 ```
 
-Each deployment must use its matching app root and an API proxy/origin that points to the central Backend. Confirm the exact existing Vercel project-to-directory mapping before changing any Vercel project settings; multiple Vercel projects currently point to the same Empire repository, so project names alone are not reliable evidence of ownership.
+Each deployment must use its matching app root and an API proxy/origin that points to the central Backend. The current mapping is confirmed by the installed build dependencies: `empire` is Admin (`@spree/dashboard`), and `empire-ljxs` is Seller (`@spree/seller-dashboard`). The Storefront is `empire-dprj` (Next.js).
+
+- Admin and Seller require `VITE_SPREE_API_URL` at build time when hosted on separate Vercel origins. The API must allow the exact HTTPS dashboard origins under Spree Settings → Allowed Origins.
+- Storefront requires server-side `API_INTERNAL_URL` for its Next.js rewrites and `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY` for Store API requests.
+- These variables are currently absent from the project-level environment inventories. All three projects also currently receive Neon database/Auth/object-storage integration variables; those must be removed only after the database owner identifies and verifies the actual Vercel-managed database and a replacement Backend connection is proven. Never expose database credentials to browser bundles.
+
+
 
 ## Production checklist
 
@@ -144,7 +152,7 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 - No Neon database provisioned.
 - No Render Empire Backend service provisioned.
 - No production migration or seed executed.
-- No production deployment performed.
+- No Empire Backend production deployment performed. The three Vercel frontends do have Production-target deployments, but they lack custom public domains and the required Backend API environment configuration.
 - No Vercel project settings or frontend environment variables changed.
 - No real payment gateway or carrier connected.
 - Backup automation and restore procedure still require operational verification.
