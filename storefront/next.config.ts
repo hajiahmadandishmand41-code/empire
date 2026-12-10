@@ -65,9 +65,22 @@ const securityHeaders = [
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
 ];
 
+/** Hosts the development server will serve `/_next/*` to.
+ *
+ * Next refuses cross-origin dev requests, and a hosted preview reaches the dev
+ * server through its own hostname, so that origin has to be named here or the
+ * page loads without its scripts. Production is unaffected — the setting is
+ * only read by `next dev`.
+ */
+const devOrigins = (process.env.STOREFRONT_DEV_ORIGINS || (isDev ? "*.e2b.app" : ""))
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  ...(devOrigins.length ? { allowedDevOrigins: devOrigins } : {}),
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
