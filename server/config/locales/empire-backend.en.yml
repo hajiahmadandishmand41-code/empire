@@ -8,3 +8,4 @@ en:
     amount_confirmation_required: Enter the amount you are approving before the payout can be sent.
     amount_changed: The seller's payable amount changed to %{amount}. Review it and confirm the new figure.
     rate_limited: Too many attempts. Please wait a few minutes and try again.
+    below_minimum_payout: The payable balance has not reached the minimum payout of %{amount} yet.
