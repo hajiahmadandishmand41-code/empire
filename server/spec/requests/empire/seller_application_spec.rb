@@ -50,7 +50,7 @@ RSpec.describe 'Empire seller application', type: :request do
   end
 
   it 'omits details that were not sent rather than storing blanks' do
-    apply(application_attributes)
+    apply(application_attributes(name: nil))
     expect_status!(201)
 
     seller = Spree::Seller.find_by!(name: 'Empire Test Shop')

@@ -175,8 +175,12 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     get '/api/v3/seller/empire/rfqs', headers: headers
 
     expect_status!(200)
-    expect(body_json['data'].map { |row| row['id'] }).to contain_exactly(mine.id, open_to_all.id)
-    expect(body_json['data'].map { |row| row['id'] }).not_to include(theirs.id)
+    ids = body_json['data'].map { |row| row['id'] }
+    # The RFQs built earlier in this example address nobody, so they are open
+    # to this seller too; what matters is that the addressed ones arrive and
+    # another merchant's never does.
+    expect(ids).to include(mine.id, open_to_all.id)
+    expect(ids).not_to include(theirs.id)
   end
 
   it 'keeps the existing serialized fields for all Empire resource lists and RFQ show' do
