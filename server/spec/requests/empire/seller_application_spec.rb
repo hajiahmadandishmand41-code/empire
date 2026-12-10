@@ -71,7 +71,7 @@ RSpec.describe 'Empire seller application', type: :request do
     expect(user).to be_present
     expect(user.seller_member?).to be(true)
     expect(seller.payouts_enabled?).to be(true) # offline settlement never asks a provider
-    expect(seller.sellable?).to be(false)        # pending, so nothing is purchasable yet
+    expect(seller.sellable?).to be(false) # pending, so nothing is purchasable yet
   end
 
   it 'rejects an application without a shop name or a long enough password' do
