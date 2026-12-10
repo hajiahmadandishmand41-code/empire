@@ -40,13 +40,13 @@ The Render Blueprint is `render.yaml`. It defines only the Empire Backend servic
 1. **Do not treat the current Vercel Neon resource as the production Empire database.** The Vercel team currently has a Native Neon Marketplace resource named `neon-cinnabar-drum` (external resource ID `holy-haze-61092395`). Its recorded region is `iad1` and Managed Better Auth is enabled. Vercel currently attaches this resource to all three Empire frontend projects (`empire-dprj`, `empire`, and `empire-ljxs`) and syncs database, Neon Auth, and object-storage environment variables into their Preview and Production environments. The secret values were not read. The connected Neon management account cannot currently see this external resource ID, so its schema, roles, and actual data ownership remain unverified.
 2. The separate Neon management account currently exposes a different project, `Jametulhoda` (`muddy-sea-79244633`, `aws-us-east-1`); its inspected schema is not the Empire/Spree schema. Do not use it as a substitute for the Vercel-managed resource.
 3. Before connecting Render, the database owner must make the intended Neon project visible to the Neon management account and verify its schema and data owner. The target must be a dedicated Empire project in `fra1` (Frankfurt), with Managed Better Auth OFF and Realtime OFF. Do not attach its database credentials to the three customer-facing Vercel projects.
-3. Do not attach the database credentials to a customer-facing Vercel project. The Storefront and dashboards must never receive a database URL. If Marketplace requires a Vercel project selection, use an infrastructure-only project rather than one of the current Empire frontend projects.
-4. Create two Neon roles:
+4. Do not attach the database credentials to a customer-facing Vercel project. The Storefront and dashboards must never receive a database URL. If Marketplace requires a Vercel project selection, use an infrastructure-only project rather than one of the current Empire frontend projects.
+5. Create two Neon roles:
    - `empire_app`: application runtime only. Grant the required DML permissions and sequence access; do not grant schema ownership or DDL.
    - `empire_migrator`: owns the application schema objects and is used only by the protected migration workflow. Grant the runtime role access to tables/sequences through explicit and default privileges.
-5. Use direct/unpooled PostgreSQL URLs initially for both roles, with TLS required (`sslmode=require`). Consider Neon pooled connections for runtime only after Rails, Active Record, Solid Queue, Solid Cache and Solid Cable compatibility and connection limits have been tested.
+6. Use direct/unpooled PostgreSQL URLs initially for both roles, with TLS required (`sslmode=require`). Consider Neon pooled connections for runtime only after Rails, Active Record, Solid Queue, Solid Cache and Solid Cable compatibility and connection limits have been tested.
 
-The native Marketplace provisioning step is not performed by this repository Blueprint. Do not substitute the existing external integration configuration or create Render Postgres in its place.
+The native Marketplace provisioning step is not performed by this repository Blueprint. Do not substitute the current Vercel-managed Neon resource (recorded in iad1 with Managed Better Auth enabled) or create Render Postgres in its place.
 
 ### Render environment
 
