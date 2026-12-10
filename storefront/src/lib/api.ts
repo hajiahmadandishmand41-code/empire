@@ -898,7 +898,12 @@ export async function removeWishlistItem(wishlistId: string, itemId: string): Pr
 
 /* ------------------------------------------------------------------- RFQ */
 
-export async function listProvinces(): Promise<{ data: Province[] }> { return request(`${STORE}/empire/provinces`, { revalidate: REFERENCE_REVALIDATE }); }
+/** All 34 provinces in one read.
+ *
+ * The endpoint paginates (25 per page by default, 100 maximum), so the request
+ * asks for the ceiling explicitly: without it the storefront silently dropped
+ * the last nine provinces from every selector built on this list. */
+export async function listProvinces(): Promise<{ data: Province[] }> { return request(`${STORE}/empire/provinces?limit=100`, { revalidate: REFERENCE_REVALIDATE }); }
 export async function listRfqs(): Promise<{ data: Rfq[] }> { return request(`${STORE}/empire/rfqs`); }
 export async function getRfq(id: number): Promise<Rfq> { return request(`${STORE}/empire/rfqs/${id}`); }
 export async function createRfq(attributes: {
@@ -917,9 +922,14 @@ export async function acceptQuote(rfqId: number, quoteId: number): Promise<Rfq> 
  * the storefront can collect a complete application in one step instead of
  * asking a merchant to finish their profile somewhere else. `categories` is an
  * array of names and is submitted with Rails' indexed form (`categories[]`). */
+/** Every field here is in the controller's permit list and is persisted:
+ * `shop_name`, `legal_name`, `registration_number`, `description` onto the
+ * seller's own columns, and `name`, `phone`, `address`, `city` and `categories`
+ * onto its `metadata` — 6.0.4 has no column for those four. */
 export type SellerApplicationInput = {
   shop_name: string;
   name?: string;
+  legal_name?: string;
   email: string;
   password: string;
   password_confirmation: string;

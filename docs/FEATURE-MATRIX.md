@@ -31,13 +31,13 @@ Classification used throughout `docs/`:
 |----------|---------|----------|
 | Localization | Dari (`fa-AF` UI, `fa` content) + English; Pashto **draft only** | `server/config/locales/`, `storefront/src/lib/i18n.ts` |
 | Localization | RTL/LTR layout, AFN formatting | `storefront/src/app/`, `storefront/src/lib/currency.ts` |
-| Afghanistan geo | 34 provinces + districts (Dari/English) | `empire_provinces`, `empire_districts`, `server/db/seeds/empire_seed.rb` |
-| Marketplace | Seller application → pending native seller; staff approves via native Admin API | `POST /api/v3/store/empire/seller_applications` |
-| Marketplace | Payout **review** gate before native payout sweep | `empire_payout_requests`, `Empire::ReviewPayoutRequest` |
+| Afghanistan geo | 34 provinces + districts (Dari/English); the storefront reads all 34 in one `limit=100` call so the endpoint's 25-row default cannot drop the last nine | `empire_provinces`, `empire_districts`, `server/db/seeds/empire_seed.rb`, `storefront/src/lib/api.ts` (`listProvinces`) |
+| Marketplace | Seller application → pending native seller; staff approves via native Admin API. Every field the form collects is persisted: shop name, legal name, registration number and description onto the seller's columns, and owner name, phone, address, city and categories onto its `metadata` | `POST /api/v3/store/empire/seller_applications` |
+| Marketplace | Payout **review** gate before the native payout sweep, with the reviewer naming the figure: `expected_amount` is what the sweep would claim now, a blank or stale `amount` is a 422, and the settled `payout_amount` is read back afterwards | `empire_payout_requests`, `Empire::ReviewPayoutRequest`, `Empire::PayoutRequestSerializer` |
 | Post-sale | Buyer self-service **returns and claims** on the native 6.0.4 workflows (open → review → refund/replacement) | `GET /api/v3/store/empire/orders/{id}/fulfillment_items` (the `fi_` id + returnable qty the Store API withholds), `GET /api/v3/store/empire/post_sale_reasons`; writes go to native `POST /store/orders/{id}/{returns,claims}`; UI in `storefront/src/components/account/post-sale-panel.tsx` |
-| B2B | RFQ + seller quotes + buyer accept | `empire_rfqs`, `empire_quotes`, `Empire::AcceptQuote`; Empire list endpoints use Store API v3 pagination metadata |
+| B2B | RFQ + seller inbox + seller quotes + buyer accept | `empire_rfqs`, `empire_quotes`, `Empire::AcceptQuote`; `GET /api/v3/seller/empire/rfqs` is the seller's inbox (requests addressed to them, or open to all approved sellers); Empire list endpoints use Store API v3 pagination metadata |
 | Payments | Cash on Delivery (manual capture, never auto-paid) | `Empire::CashOnDelivery < Spree::PaymentMethod::Check` |
-| Staff UI | Admin/seller payout-request pages, staff login | `storefront/src/app/{admin,seller}/payout-requests`, `components/staff-login.tsx` |
+| Staff UI | Admin payout review (with the amount to confirm), admin RFQ oversight, seller quotation inbox, seller payout requests, staff login | `storefront/src/app/admin/{payout-requests,rfqs}`, `storefront/src/app/seller/{payout-requests,rfqs}`, `components/staff-login.tsx` |
 | Tooling | Static audit gate plus CI RuboCop, security scans and non-gating Cobertura coverage artifact | `scripts/audit-static.mjs`, `.github/workflows/backend-ci.yml` |
 | Tests | RSpec (models/services/security), Playwright (storefront + live marketplace/B2B journey), dashboard contract tests | `server/spec/`, `storefront/e2e/`, `apps/*/src/contract.test.ts` |
 

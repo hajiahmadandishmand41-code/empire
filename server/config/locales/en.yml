@@ -340,7 +340,12 @@ en:
     payment_status_refunded: Refunded
     payment_status_unpaid: Unpaid
     payment_status_void: Void
+    payout_confirm_amount: Amount you approve
+    payout_expected_amount: Payable now
+    payout_id: Settlement id
+    payout_minimum_amount: Seller minimum
     payout_note: Note for the reviewer (optional)
+    payout_paid_amount: Settled
     payout_request_link: Request a payout review
     payout_requests: Payout requests
     payout_review: Payout request review
@@ -435,6 +440,7 @@ en:
     rfq_banner_title: Need a bulk price? Ask sellers directly.
     rfq_budget_range: Budget
     rfq_created_at: Published
+    rfq_currency: Currency
     rfq_description: Tell sellers what you need
     rfq_detail_title: Request details
     rfq_no_quotes: No seller has quoted yet.
@@ -536,6 +542,7 @@ en:
     seller_rfq_buyer: Buyer
     seller_rfq_desk: Quotation requests
     seller_rfq_desk_body: Open requests you may quote, and the quotes you have sent.
+    seller_rfq_expired: Expired
     seller_rfq_posted: Published
     seller_rfq_product: Product
     seller_rfq_quantity_label: Requested quantity

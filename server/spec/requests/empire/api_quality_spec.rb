@@ -57,7 +57,8 @@ RSpec.describe 'Empire API collection contracts', type: :request do
                              status: 'completed',
                              order: create(:completed_order_with_totals, store: empire_store, seller: assigned_seller,
                                                                          currency: 'AFN'))
-    result = Empire::ReviewPayoutRequest.call(request: request, reviewer: reviewer, approve: true)
+    result = Empire::ReviewPayoutRequest.call(request: request, reviewer: reviewer, approve: true,
+                                              expected_amount: '1080.00')
     expect(result).to be_success
     request.reload
   end
@@ -77,6 +78,7 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     request_page('/api/v3/store/empire/provinces', store_headers(buyer))
     request_page('/api/v3/store/empire/rfqs', store_headers(buyer))
     request_page('/api/v3/admin/empire/rfqs', admin_headers(admin))
+    request_page('/api/v3/seller/empire/rfqs', seller_headers(seller_user, seller))
     request_page('/api/v3/seller/empire/quotes', seller_headers(seller_user, seller))
     request_page('/api/v3/seller/empire/payout_requests', seller_headers(seller_user, seller))
     request_page('/api/v3/admin/empire/payout_requests', admin_headers(admin))
@@ -138,6 +140,12 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     expect_status!(200)
     expect(body_json).to include('data' => [])
     expect(body_json['meta']).to include('count' => 0, 'pages' => 0, 'from' => nil, 'to' => nil)
+
+    get '/api/v3/seller/empire/rfqs', headers: seller_headers(seller_user, seller)
+
+    expect_status!(200)
+    expect(body_json).to include('data' => [])
+    expect(body_json['meta']).to include('count' => 0, 'pages' => 0, 'from' => nil, 'to' => nil)
   end
 
   it 'isolates seller quote and payout-request lists to the authenticated seller' do
@@ -157,6 +165,18 @@ RSpec.describe 'Empire API collection contracts', type: :request do
 
     expect_status!(200)
     expect(body_json['data'].map { |row| row['id'] }).to contain_exactly(own_request.id)
+
+    # The inbox shows requests addressed to this seller and the ones addressed
+    # to nobody; another merchant's pipeline stays invisible.
+    mine = create(:empire_rfq, store: empire_store, customer: buyer, seller: seller)
+    open_to_all = create(:empire_rfq, store: empire_store, customer: buyer)
+    theirs = create(:empire_rfq, store: empire_store, customer: buyer, seller: other_seller)
+
+    get '/api/v3/seller/empire/rfqs', headers: headers
+
+    expect_status!(200)
+    expect(body_json['data'].map { |row| row['id'] }).to contain_exactly(mine.id, open_to_all.id)
+    expect(body_json['data'].map { |row| row['id'] }).not_to include(theirs.id)
   end
 
   it 'keeps the existing serialized fields for all Empire resource lists and RFQ show' do
@@ -185,7 +205,9 @@ RSpec.describe 'Empire API collection contracts', type: :request do
 
     get '/api/v3/admin/empire/rfqs', headers: admin_headers(admin)
     expect_status!(200)
-    expect(body_json['data'].first.keys).to contain_exactly('id', 'title', 'customer_id', 'company_id', 'status', 'currency')
+    expect(body_json['data'].first.keys).to contain_exactly(
+      'id', 'title', 'customer_id', 'company_id', 'status', 'currency', 'requested_quantity', 'created_at'
+    )
 
     get '/api/v3/seller/empire/quotes', headers: seller_headers(seller_user, seller)
     expect_status!(200)
@@ -194,8 +216,10 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     get '/api/v3/admin/empire/payout_requests', headers: admin_headers(admin)
     expect_status!(200)
     expect(body_json['data'].first.keys).to contain_exactly(
-      'id', 'seller_id', 'status', 'currency', 'payout_id', 'reviewed_by_id', 'reviewed_at'
+      'id', 'seller_id', 'seller_name', 'status', 'currency', 'note', 'rejection_reason',
+      'expected_amount', 'minimum_payout_amount', 'payout_id', 'payout_amount', 'reviewed_by_id', 'reviewed_at'
     )
+    expect(body_json['data'].first['expected_amount']).to eq('0.0')
     expect(body_json['data'].find { |row| row['id'] == payout_request.id }['reviewed_by_id']).to eq(admin.prefixed_id)
 
     get '/api/v3/seller/empire/payout_requests', headers: seller_headers(seller_user, seller)
@@ -227,7 +251,8 @@ RSpec.describe 'Empire API collection contracts', type: :request do
       ['/api/v3/admin/empire/rfqs', admin_headers(admin)],
       ['/api/v3/seller/empire/quotes', seller_headers(seller_user, assigned_seller)],
       ['/api/v3/admin/empire/payout_requests', admin_headers(admin)],
-      ['/api/v3/seller/empire/payout_requests', seller_headers(seller_user, assigned_seller)]
+      ['/api/v3/seller/empire/payout_requests', seller_headers(seller_user, assigned_seller)],
+      ['/api/v3/seller/empire/rfqs', seller_headers(seller_user, assigned_seller)]
     ]
     baseline = requests.to_h do |path, headers|
       count = select_query_count do

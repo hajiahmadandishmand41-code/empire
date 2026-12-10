@@ -92,6 +92,7 @@ const expectedPaginationOperations = new Set([
   'GET /api/v3/store/empire/provinces',
   'GET /api/v3/store/empire/rfqs',
   'GET /api/v3/admin/empire/rfqs',
+  'GET /api/v3/seller/empire/rfqs',
   'GET /api/v3/seller/empire/quotes',
   'GET /api/v3/admin/empire/payout_requests',
   'GET /api/v3/seller/empire/payout_requests'

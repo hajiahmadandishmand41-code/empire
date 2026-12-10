@@ -3,7 +3,10 @@
 # Spree 6.0.4 owns sellers, order splitting, commission lines, payout ledgers,
 # companies, catalogs, quantity rules and volume prices. Empire adds only the
 # pieces absent from that release: COD, geography, RFQs and payout review requests.
-Spree.permissions.register_scope(:rfqs, group: :customers, resources: -> { [Empire::Rfq] })
+# A seller holds `read_rfqs` on their own inbox — the audience is what lets
+# the seller branch answer for a record the store also administers.
+Spree.permissions.register_scope(:rfqs, group: :customers, audiences: %i[store seller],
+                                 resources: -> { [Empire::Rfq] })
 Spree.permissions.register_scope(:quotes, group: :customers, audiences: %i[store seller],
                                  resources: -> { [Empire::Quote] })
 Spree.permissions.register_scope(:payout_requests, group: :sellers, audiences: %i[store seller],

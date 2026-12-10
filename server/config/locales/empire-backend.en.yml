@@ -5,3 +5,5 @@ en:
     request_already_reviewed: This payout request has already been reviewed.
     no_payable_balance: There is no payable balance available for settlement.
     payout_request_invalid: A valid open payout request could not be created. Check the balance and existing requests.
+    amount_confirmation_required: Enter the amount you are approving before the payout can be sent.
+    amount_changed: The seller's payable amount changed to %{amount}. Review it and confirm the new figure.

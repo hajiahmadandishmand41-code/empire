@@ -10,7 +10,9 @@ module Empire
           customer_id: rfq.customer.prefixed_id,
           company_id: rfq.company&.prefixed_id,
           status: rfq.status,
-          currency: rfq.currency
+          currency: rfq.currency,
+          requested_quantity: rfq.requested_quantity,
+          created_at: rfq.created_at
         }
       end
 

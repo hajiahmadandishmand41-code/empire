@@ -20,7 +20,7 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 
 ## Implemented but not production-proven
 
-- COD, RFQ/quotes, payout review, seller application, geography seed: implemented and covered by specs/E2E in CI, but not exercised against real delivery, real banks, or real sellers. New pagination request specs cover collection metadata, boundaries, seller isolation and query counts; consider them unverified until the current PR's backend CI passes.
+- COD, RFQ/quotes (with the seller inbox), payout review (with the amount confirmation), seller application, geography seed: implemented and covered by specs/E2E in CI, but not exercised against real delivery, real banks, or real sellers. New pagination request specs cover collection metadata, boundaries, seller isolation and query counts; consider them unverified until the current PR's backend CI passes.
 - RFQ/quote records created before the API currency fix may have been assigned the database default AFN instead of the intended currency. Do not automatically relabel existing amounts: identify and reconcile affected agreements using original commercial evidence. The currency regression specs must pass backend CI before this fix is considered verified.
 - Marketplace/B2B rely on native Spree behaviour; operators must configure commission rates, shipping zones/rates, catalogs and price lists for their business.
 
