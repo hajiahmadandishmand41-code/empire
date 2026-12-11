@@ -221,7 +221,8 @@ RSpec.describe 'Empire API collection contracts', type: :request do
     expect_status!(200)
     expect(body_json['data'].first.keys).to contain_exactly(
       'id', 'seller_id', 'seller_name', 'status', 'currency', 'note', 'rejection_reason',
-      'expected_amount', 'minimum_payout_amount', 'payout_id', 'payout_amount', 'reviewed_by_id', 'reviewed_at'
+      'expected_amount', 'minimum_payout_amount', 'payout_id', 'payout_amount', 'reviewed_by_id', 'reviewed_at',
+      'first_approved_by_id', 'first_approved_at', 'first_approved_amount', 'dual_approval_threshold'
     )
     expect(body_json['data'].first['expected_amount']).to eq('0.0')
     expect(body_json['data'].find { |row| row['id'] == payout_request.id }['reviewed_by_id']).to eq(admin.prefixed_id)
