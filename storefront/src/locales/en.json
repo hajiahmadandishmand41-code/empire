@@ -622,5 +622,9 @@
   "payout_reviewed_note": "The seller balance has been updated and the request moved to settled.",
   "currency": "Currency",
   "wishlist_badge_count": "{count} saved",
-  "passwords_do_not_match": "The two passwords do not match."
+  "passwords_do_not_match": "The two passwords do not match.",
+  "payout_status_awaiting_second_approval": "Awaiting a second signature",
+  "payout_second_signature_note": "This figure is at or above the two-signature threshold. The first approval is recorded; a second administrator has to confirm the same amount before anything is sent.",
+  "payout_first_signature": "First signature",
+  "payout_dual_approval_threshold": "Two signatures from"
 }

@@ -684,3 +684,8 @@ fa-AF:
     currency: واحد پول
     wishlist_badge_count: "{count} ذخیره‌شده"
     passwords_do_not_match: دو رمز واردشده یکسان نیست.
+    payout_status_awaiting_second_approval: در انتظار امضای دوم
+    payout_second_signature_note: این مبلغ به آستانهٔ دو امضا رسیده است. تأیید نخست
+      ثبت شد؛ یک مدیر دیگر باید همان مبلغ را تأیید کند تا پرداخت انجام شود.
+    payout_first_signature: امضای نخست
+    payout_dual_approval_threshold: دو امضا از مبلغ

@@ -36,6 +36,8 @@ npm run build      # standalone output
 - Set `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY` to the store's publishable key (public, not a secret).
 - Browser requests stay relative (`/api/*`); `next.config.ts` rewrites them to the backend. Do not point browser code at `localhost`.
 - Alternatively build `storefront/Dockerfile` and run the standalone server on port 3001.
+- `STOREFRONT_FRAME_ANCESTORS` overrides the CSP `frame-ancestors` value (default `'self'`). Set it only when a first-party portal embeds the store.
+- `STOREFRONT_DEV_ORIGINS` (comma separated) lists hosts `next dev` may serve `/_next/*` to; it is ignored in production builds.
 
 ## Production checklist
 

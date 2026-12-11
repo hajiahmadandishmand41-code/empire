@@ -37,6 +37,66 @@ RSpec.describe Empire::ReviewPayoutRequest, type: :service do
     expect(seller.balance('AFN')).to eq(BigDecimal('1080.00')) # not paid until staff completes the payout
   end
 
+  describe 'two signatures above the dual-approval threshold' do
+    let(:second_reviewer) { create(:admin_user) }
+
+    around do |example|
+      previous = ENV.fetch('EMPIRE_DUAL_APPROVAL_THRESHOLD', nil)
+      ENV['EMPIRE_DUAL_APPROVAL_THRESHOLD'] = '1000'
+      example.run
+    ensure
+      ENV['EMPIRE_DUAL_APPROVAL_THRESHOLD'] = previous
+    end
+
+    it 'records the first signature and sends nothing' do
+      earn('1080.00')
+
+      result = described_class.call(request: request, reviewer: reviewer, approve: true, expected_amount: '1080.00')
+
+      expect(result).to be_success
+      expect(request.reload).to be_awaiting_second_approval
+      expect(request.first_approved_by).to eq(reviewer)
+      expect(request.first_approved_amount).to eq(BigDecimal('1080.00'))
+      expect(request.payout).to be_nil, 'the sweep must not run on the first signature'
+    end
+
+    it 'refuses to let the first signer confirm their own figure' do
+      earn('1080.00')
+      described_class.call(request: request, reviewer: reviewer, approve: true, expected_amount: '1080.00')
+
+      result = described_class.call(request: request, reviewer: reviewer, approve: true, expected_amount: '1080.00')
+
+      expect(result).not_to be_success
+      expect(result.error_code).to eq('second_approval_same_reviewer')
+      expect(request.reload).to be_awaiting_second_approval
+      expect(request.payout).to be_nil
+    end
+
+    it 'pays once a second administrator confirms the same figure' do
+      transfer = earn('1080.00')
+      described_class.call(request: request, reviewer: reviewer, approve: true, expected_amount: '1080.00')
+
+      result = described_class.call(request: request, reviewer: second_reviewer, approve: true, expected_amount: '1080.00')
+
+      expect(result).to be_success
+      expect(request.reload).to be_approved
+      expect(request.reviewed_by).to eq(second_reviewer)
+      expect(request.first_approved_by).to eq(reviewer)
+      expect(request.payout).to be_a(Spree::SellerPayout)
+      expect(transfer.reload.payout).to eq(request.payout)
+    end
+
+    it 'still pays a figure under the threshold on one signature' do
+      earn('500.00')
+
+      result = described_class.call(request: request, reviewer: reviewer, approve: true, expected_amount: '500.00')
+
+      expect(result).to be_success
+      expect(request.reload).to be_approved
+      expect(request.payout).to be_a(Spree::SellerPayout)
+    end
+  end
+
   it 'refuses to approve without the figure being confirmed' do
     earn('1080.00')
     result = described_class.call(request: request, reviewer: reviewer, approve: true)

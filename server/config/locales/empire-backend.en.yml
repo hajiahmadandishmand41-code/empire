@@ -9,3 +9,4 @@ en:
     amount_changed: The seller's payable amount changed to %{amount}. Review it and confirm the new figure.
     rate_limited: Too many attempts. Please wait a few minutes and try again.
     below_minimum_payout: The payable balance has not reached the minimum payout of %{amount} yet.
+    second_approval_same_reviewer: This payout needs a second administrator. You gave the first signature, so someone else has to confirm it.

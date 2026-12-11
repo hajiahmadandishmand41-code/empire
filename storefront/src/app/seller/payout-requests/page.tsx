@@ -17,7 +17,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Stat, StatGrid } from "@/components/ui/stat";
 import { EmptyState } from "@/components/ui/states";
 
-const STATUS_TONES: Record<string, BadgeTone> = { requested: "saffron", approved: "jade", rejected: "red" };
+const STATUS_TONES: Record<string, BadgeTone> = {
+  requested: "saffron", awaiting_second_approval: "gold", approved: "jade", rejected: "red",
+};
 
 /** The seller's settlement desk.
  *

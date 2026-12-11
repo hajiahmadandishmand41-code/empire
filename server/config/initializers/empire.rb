@@ -12,6 +12,17 @@ Spree.permissions.register_scope(:quotes, group: :customers, audiences: %i[store
 Spree.permissions.register_scope(:payout_requests, group: :sellers, audiences: %i[store seller],
                                  resources: -> { [Empire::PayoutRequest] })
 
+module Empire
+  # Payouts at or above this figure need two administrators' signatures. Read on
+  # every call so an operator can change it with an env var and a restart, and
+  # `0` — the default — switches the second signature off entirely.
+  def self.dual_approval_threshold
+    BigDecimal(ENV.fetch('EMPIRE_DUAL_APPROVAL_THRESHOLD', '0'))
+  rescue ArgumentError
+    0.to_d
+  end
+end
+
 # Core populates the payment-method registry and autoloads its models in
 # after_initialize; touch neither during the initializer pass itself.
 Rails.application.config.after_initialize do

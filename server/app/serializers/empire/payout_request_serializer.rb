@@ -25,7 +25,14 @@ module Empire
           payout_id: request.payout&.prefixed_id,
           payout_amount: request.payout&.amount&.to_s,
           reviewed_by_id: request.reviewed_by&.prefixed_id,
-          reviewed_at: request.reviewed_at
+          reviewed_at: request.reviewed_at,
+          # The first signature above the dual-approval threshold: who proposed
+          # the figure, when, and what it was. Present on a rejected request
+          # too, because the proposal is part of the trail either way.
+          first_approved_by_id: request.first_approved_by&.prefixed_id,
+          first_approved_at: request.first_approved_at,
+          first_approved_amount: request.first_approved_amount&.to_s,
+          dual_approval_threshold: ::Empire.dual_approval_threshold.to_s
         }
       else
         {

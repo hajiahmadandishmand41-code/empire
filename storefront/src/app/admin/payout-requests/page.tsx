@@ -13,7 +13,10 @@ import { TextInput } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, InlineNotice } from "@/components/ui/states";
 
-const STATUS_TONES: Record<string, BadgeTone> = { requested: "saffron", approved: "jade", rejected: "red" };
+const STATUS_TONES: Record<string, BadgeTone> = {
+  requested: "saffron", awaiting_second_approval: "gold", approved: "jade", rejected: "red",
+};
+const OPEN_STATUSES = ["requested", "awaiting_second_approval"];
 
 /** Staff review of payout requests.
  *
@@ -72,8 +75,8 @@ export default function AdminPayoutRequestsPage() {
 
   async function signOut() { await staffLogout("admin"); setReady(false); setRequests([]); }
 
-  const open = requests.filter((request) => request.status === "requested");
-  const settled = requests.filter((request) => request.status !== "requested");
+  const open = requests.filter((request) => OPEN_STATUSES.includes(request.status));
+  const settled = requests.filter((request) => !OPEN_STATUSES.includes(request.status));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-10 sm:px-6">
@@ -121,6 +124,12 @@ export default function AdminPayoutRequestsPage() {
                     <DataRow label={t("currency")} value={request.currency} dir="ltr" />
                   </dl>
                   {request.note ? <p className="rounded-2xl bg-paper-deep/60 px-4 py-3 text-sm leading-6 text-ink-soft">{request.note}</p> : null}
+                  {request.status === "awaiting_second_approval" ? (
+                    <div className="rounded-2xl border border-saffron-400/40 bg-saffron-50 px-4 py-3 text-sm text-saffron-700">
+                      <p className="font-semibold">{t("payout_first_signature")} · <span dir="ltr">{request.first_approved_by_id}</span></p>
+                      <p className="mt-1 leading-6">{t("payout_second_signature_note")}</p>
+                    </div>
+                  ) : null}
                 </CardBody>
                 <CardFooter className="space-y-3">
                   <TextInput

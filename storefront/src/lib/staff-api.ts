@@ -19,6 +19,9 @@ export interface PayoutRequest {
   id: number; seller_id: string; seller_name?: string; status: string; currency: string; note?: string | null;
   rejection_reason?: string | null; expected_amount?: string; minimum_payout_amount?: string;
   payout_id: string | null; payout_amount?: string | null; created_at?: string; reviewed_at?: string | null;
+  /** Present on the admin payload: the first signature above the two-signature threshold. */
+  first_approved_by_id?: string | null; first_approved_at?: string | null; first_approved_amount?: string | null;
+  dual_approval_threshold?: string | null;
 }
 export interface SellerBalance { currency: string; balance: string; earned?: string; pending?: string; paid?: string }
 const SELLER_KEY = "empire.seller.v1";

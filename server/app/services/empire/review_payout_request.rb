@@ -11,6 +11,13 @@ module Empire
   # precisely when a blind approval sends the wrong amount. Nothing is claimed
   # before the figures agree, and the sweep itself remains the only writer of
   # payouts and transfers.
+  #
+  # Above `Empire.dual_approval_threshold` one approval is not enough. The first
+  # administrator's signature is recorded and the request moves to
+  # `awaiting_second_approval`; a second, *different* administrator has to
+  # confirm the same figure before the sweep runs. Two signatures within one
+  # session is not a control, so the same reviewer is refused rather than
+  # counted twice.
   class ReviewPayoutRequest
     Result = Struct.new(:success?, :request, :error, :error_code, keyword_init: true)
 
@@ -19,7 +26,7 @@ module Empire
 
       ActiveRecord::Base.transaction do
         request.lock!
-        return failure(request, 'request_already_reviewed') unless request.requested?
+        return failure(request, 'request_already_reviewed') unless PayoutRequest.open_statuses.include?(request.status.to_sym)
 
         if approve
           review_approval(request, reviewer, expected_amount)
@@ -56,12 +63,31 @@ module Empire
     end
     private_class_method :failure
 
+    # @return [Boolean] true while the figure still needs a second signature
+    def self.second_signature_required?(payable)
+      threshold = Empire.dual_approval_threshold
+      threshold.positive? && payable >= threshold
+    end
+    private_class_method :second_signature_required?
+
     def self.review_approval(request, reviewer, expected_amount)
       confirmed = parse_amount(expected_amount)
       return failure(request, 'amount_confirmation_required') if confirmed.nil?
 
       payable = payable_amount(request.seller, request.currency)
       return failure(request, 'amount_changed') if confirmed != payable
+
+      if second_signature_required?(payable)
+        if request.awaiting_second_approval?
+          # The same person cannot be both signatures; the figure is theirs to
+          # escalate, not to confirm twice.
+          return failure(request, 'second_approval_same_reviewer') if request.first_approved_by_id == reviewer.id
+        else
+          request.update!(status: :awaiting_second_approval, first_approved_by: reviewer,
+                          first_approved_at: Time.current, first_approved_amount: payable)
+          return Result.new(success?: true, request: request)
+        end
+      end
 
       result = Spree.seller_payout_sweep_workflow.call(seller: request.seller, currency: request.currency)
       unless result.success? && result.value.is_a?(Spree::SellerPayout)
