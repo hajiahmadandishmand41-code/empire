@@ -35,5 +35,11 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
     resource '/api/v3/admin/*', headers: :any,
                                 methods: [:get, :post, :patch, :put, :delete, :options, :head],
                                 credentials: true
+
+    # The standalone Seller Dashboard uses the Seller API directly. Keep the
+    # same exact Spree::AllowedOrigin check and credential policy as Admin.
+    resource '/api/v3/seller/*', headers: :any,
+                                methods: [:get, :post, :patch, :put, :delete, :options, :head],
+                                credentials: true
   end
 end
