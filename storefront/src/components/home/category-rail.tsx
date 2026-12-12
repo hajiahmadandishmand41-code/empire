@@ -28,14 +28,14 @@ export function CategoryRail({ categories, locale }: { categories: Category[]; l
             <Link
               key={category.id}
               href={`/products?category=${encodeURIComponent(category.id)}`}
-              className="group flex w-28 shrink-0 flex-col items-center gap-2.5 rounded-2xl border border-gray-200 bg-white p-4 text-center shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-jade-300 hover:shadow-raised sm:w-auto"
+              className="group flex w-28 shrink-0 flex-col items-center gap-2.5 rounded-2xl border border-line bg-white p-4 text-center shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-jade-300 hover:shadow-raised sm:w-auto"
             >
-              <span className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-navy-50 text-navy-500 transition-colors group-hover:bg-jade-50 group-hover:text-jade-700">
+              <span className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-paper-deep text-navy-500 transition-colors group-hover:bg-jade-50 group-hover:text-jade-700">
                 {image ? <Image src={image} alt="" fill sizes="56px" className="object-cover" /> : <Icon name="package" className="h-6 w-6" />}
               </span>
-              <span className="line-clamp-2 text-xs font-bold leading-5 text-navy-900">{category.name}</span>
+              <span className="line-clamp-2 text-xs font-bold leading-5 text-ink">{category.name}</span>
               {category.products_count != null ? (
-                <span className="num text-2xs text-gray-400">{category.products_count}</span>
+                <span className="num text-2xs text-ink-soft/70">{category.products_count}</span>
               ) : null}
             </Link>
           );

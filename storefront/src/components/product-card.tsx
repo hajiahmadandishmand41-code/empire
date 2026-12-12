@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { useCart } from "@/components/cart-context";
+import { useWishlist } from "@/components/wishlist-context";
 import { ErrorNotice } from "@/components/error-notice";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icons";
@@ -46,6 +47,7 @@ function minimumQuantity(product: Product, variant?: Variant): number {
 export function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
   const { locale, t } = useLocale();
   const { setCart } = useCart();
+  const wishlist = useWishlist();
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
   const offer = isOnOffer(product);
   const fresh = isNew(product.available_on);
   const carton = variant?.units_per_carton ?? null;
+  const saved = wishlist.has(product.id);
 
   async function add() {
     if (!variantId) return;
@@ -80,36 +83,71 @@ export function ProductCard({ product, compact = false }: { product: Product; co
     }
   }
 
+  /** The heart saves the card as it is drawn — including the variant the
+   * button below would add — so "move to cart" from the favourites list means
+   * the same thing as pressing add here. */
+  function toggleSaved() {
+    wishlist.toggle({
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      image,
+      amount: price?.amount ?? null,
+      currency,
+      variantId: variantId ?? null,
+      moq,
+    });
+  }
+
   return (
     <article
       data-testid="product-card"
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-navy-200 hover:shadow-raised"
+      className="group relative flex flex-col overflow-hidden rounded-3xl border border-line/90 bg-white shadow-card transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-line hover:shadow-lift"
     >
+      {/* Outside the link: a button nested in an anchor is invalid, and a
+          heart that navigates would be a trap on every touch screen. */}
+      <button
+        type="button"
+        onClick={toggleSaved}
+        aria-pressed={saved}
+        aria-label={saved ? t("remove_from_wishlist") : t("add_to_wishlist")}
+        title={saved ? t("remove_from_wishlist") : t("add_to_wishlist")}
+        data-testid="product-card-wishlist"
+        className={cx(
+          "absolute end-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors",
+          saved
+            ? "border-jade-200 bg-jade-50 text-jade-700"
+            : "border-line/80 bg-white/85 text-ink-soft hover:border-ink/25 hover:text-ink",
+        )}
+      >
+        <Icon name="heart" className="h-4 w-4" title={saved ? t("in_wishlist") : undefined} />
+      </button>
+
       <Link href={`/products/${product.slug}`} data-testid="product-link" className="flex min-w-0 flex-1 flex-col">
-        <div className={cx("relative w-full overflow-hidden bg-gray-100", compact ? "aspect-[4/3]" : "aspect-square")}>
+        <div className={cx("relative w-full overflow-hidden bg-paper-deep", compact ? "aspect-[4/3]" : "aspect-square")}>
           {image ? (
             <Image
               src={image}
               alt={product.primary_media?.alt || product.name}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center text-navy-200">
+            <span className="flex h-full w-full items-center justify-center text-ink-soft/35">
               <Icon name="package" className="h-12 w-12" />
             </span>
           )}
 
           {/* Badges sit over the image, start-aligned so they follow dir. */}
-          <div className="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-1.5 p-2.5">
+          <div className="absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-1.5 p-3 pe-14">
             <div className="flex flex-wrap gap-1.5">
               {offer ? <Badge tone="saffron">{t("badge_offer")}</Badge> : null}
               {fresh && !offer ? <Badge tone="jade">{t("badge_new")}</Badge> : null}
               {wholesale ? <Badge tone="navy">{t("badge_wholesale")}</Badge> : null}
             </div>
             {product.seller?.name ? (
-              <span className="flex max-w-28 items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-2xs font-semibold text-navy-800 backdrop-blur-sm">
+              <span className="flex max-w-28 items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-2xs font-semibold text-ink backdrop-blur-sm">
                 <Icon name="shield" className="h-3 w-3 shrink-0 text-jade-600" />
                 <span className="truncate">{product.seller.name}</span>
               </span>
@@ -117,22 +155,22 @@ export function ProductCard({ product, compact = false }: { product: Product; co
           </div>
 
           {!purchasable ? (
-            <span className="absolute inset-x-0 bottom-0 bg-navy-950/80 px-3 py-1.5 text-center text-2xs font-bold text-white">
+            <span className="absolute inset-x-0 bottom-0 bg-ink/80 px-3 py-1.5 text-center text-2xs font-bold text-white">
               {t("out_of_stock")}
             </span>
           ) : null}
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col p-3.5">
+        <div className="flex min-w-0 flex-1 flex-col px-4 pt-3.5">
           {product.seller?.name && !compact ? (
-            <p className="mb-1 truncate text-2xs text-gray-500">{t("seller_card_title")}: {product.seller.name}</p>
+            <p className="mb-1 truncate text-2xs uppercase tracking-[0.1em] text-ink-soft/80">{product.seller.name}</p>
           ) : null}
-          <h3 className={cx("font-bold leading-6 text-navy-950", compact ? "line-clamp-1 text-sm" : "line-clamp-2 text-sm")}>
+          <h3 className={cx("font-semibold leading-6 text-ink underline-offset-4 group-hover:underline", compact ? "line-clamp-1 text-sm" : "line-clamp-2 text-sm")}>
             {product.name}
           </h3>
 
           {variant?.options_text ? (
-            <p className="mt-1 truncate text-2xs text-gray-500">{variant.options_text}</p>
+            <p className="mt-1 truncate text-2xs text-ink-soft">{variant.options_text}</p>
           ) : null}
 
           <div className="mt-2">
@@ -150,7 +188,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
         </div>
       </Link>
 
-      <div className="mt-auto px-3.5 pb-3.5">
+      <div className="mt-auto p-4 pt-3">
         <button
           type="button"
           onClick={add}
@@ -161,12 +199,12 @@ export function ProductCard({ product, compact = false }: { product: Product; co
            * the action ambiguous for a test and for a screen-reader user alike. */
           data-testid="product-card-add"
           className={cx(
-            "flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors",
+            "flex h-10 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors",
             added
               ? "bg-jade-50 text-jade-700"
               : purchasable
-                ? "bg-navy-900 text-white hover:bg-navy-800 active:bg-navy-950 disabled:bg-navy-900/40"
-                : "cursor-not-allowed bg-gray-100 text-gray-400",
+                ? "bg-ink text-white hover:bg-navy-800 active:bg-navy-950 disabled:bg-ink/40"
+                : "cursor-not-allowed bg-paper-deep text-ink-soft/60",
           )}
         >
           {busy ? (

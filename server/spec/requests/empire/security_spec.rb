@@ -82,7 +82,9 @@ RSpec.describe 'Empire backend authorization', type: :request do
     earn_for(seller)
     patch "/api/v3/admin/empire/payout_requests/#{request.id}/approve", headers: admin_headers(limited)
     expect_status!(403)
-    patch "/api/v3/admin/empire/payout_requests/#{request.id}/approve", headers: admin_headers(admin)
+    # The approved path now names the figure it is releasing.
+    patch "/api/v3/admin/empire/payout_requests/#{request.id}/approve",
+          params: { amount: '1080.00' }.to_json, headers: admin_headers(admin)
     expect_status!(200)
     expect(request.reload.status).to eq('approved')
     expect(request.payout).to be_present

@@ -63,10 +63,23 @@
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
 
+  /* --- Surfaces: warm paper, hairlines, ink ------------------------------ *
+   * The storefront reads as paper rather than as a dashboard: a warm base,
+   * one hairline for every edge, and ink for type. Navy and jade stay the
+   * brand, so nothing here replaces them — it only decides what the page is
+   * printed on.
+   */
+  --color-paper: #faf7f1;
+  --color-paper-deep: #f2ede2;
+  --color-line: #e7e0d2;
+  --color-ink: #121a26;
+  --color-ink-soft: #4b5566;
+
   /* --- Elevation --------------------------------------------------------- */
   --shadow-card: 0 1px 2px rgb(10 26 51 / 0.05), 0 1px 3px rgb(10 26 51 / 0.06);
   --shadow-raised: 0 4px 12px rgb(10 26 51 / 0.08), 0 2px 4px rgb(10 26 51 / 0.05);
   --shadow-pop: 0 12px 32px rgb(10 26 51 / 0.14), 0 4px 8px rgb(10 26 51 / 0.08);
+  --shadow-lift: 0 26px 70px -34px rgb(18 26 38 / 0.45);
 
   /* --- Motion: short and purposeful only --------------------------------- */
   --animate-fade-in: fade-in 160ms ease-out both;
@@ -93,7 +106,7 @@ html {
 }
 
 body {
-  @apply bg-gray-50 font-sans text-navy-950 antialiased;
+  @apply bg-paper font-sans text-ink antialiased;
   /* Long Dari words and unbreakable Latin runs must not overflow cards. */
   overflow-wrap: break-word;
 }
@@ -111,6 +124,39 @@ body {
 }
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ *
+ * Editorial layer
+ *
+ * Three small classes carry the "quiet luxury" part of the identity so the
+ * pages do not each invent it: an eyebrow over a section, a display title with
+ * optical tightness, and a hairline rule that fades out instead of stopping.
+ * ------------------------------------------------------------------ */
+.eyebrow {
+  @apply text-2xs font-semibold uppercase tracking-[0.18em] text-jade-700;
+}
+
+.display-title {
+  @apply text-balance font-bold tracking-tight text-ink;
+  font-variation-settings: "opsz" 32;
+}
+
+/* A rule that starts solid and fades — used above section headers. */
+.rule-fade {
+  background-image: linear-gradient(to right, rgb(7 131 87 / 0.55), rgb(231 224 210 / 0));
+  height: 1px;
+}
+[dir="rtl"] .rule-fade {
+  background-image: linear-gradient(to left, rgb(7 131 87 / 0.55), rgb(231 224 210 / 0));
+}
+
+/* The one place a gradient is allowed: a hero panel's warm wash. */
+.surface-warm {
+  background-image:
+    radial-gradient(120% 120% at 0% 0%, rgb(7 131 87 / 0.10) 0%, rgb(7 131 87 / 0) 55%),
+    radial-gradient(120% 120% at 100% 0%, rgb(245 158 11 / 0.12) 0%, rgb(245 158 11 / 0) 60%),
+    linear-gradient(180deg, #ffffff 0%, #fbf8f2 100%);
 }
 
 /* Accessibility: a visible focus ring on every interactive element. */

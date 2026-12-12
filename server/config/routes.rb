@@ -23,6 +23,10 @@ Rails.application.routes.draw do
       end
       namespace :seller do
         namespace :empire do
+          # The seller's quotation inbox: the requests they may answer, and the
+          # quote they have already sent. Quoting itself is the create action
+          # below — there is no second write path for an RFQ.
+          resources :rfqs, only: :index
           resources :quotes, only: %i[index create]
           resources :payout_requests, only: %i[index create]
         end

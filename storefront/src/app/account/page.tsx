@@ -19,6 +19,9 @@ import { Price } from "@/components/ui/price";
 import { RowSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
+import { PageHeader } from "@/components/ui/page-header";
+import { WishlistPanel } from "@/components/wishlist-panel";
+import { useWishlist } from "@/components/wishlist-context";
 
 /** Statuses the Store API documents. Anything outside these lists is rendered as
  * the Backend sent it rather than mapped to a label this storefront invented. */
@@ -35,6 +38,7 @@ const RFQ_TONES: Record<string, BadgeTone> = {
 export default function AccountPage() {
   const { locale, t } = useLocale();
   const router = useRouter();
+  const wishlist = useWishlist();
   const [checked, setChecked] = useState(false);
   const [user, setUser] = useState<Customer | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -85,7 +89,7 @@ export default function AccountPage() {
 
   if (!checked) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-10 sm:px-6 lg:px-8">
         <RowSkeleton lines={2} />
         <RowSkeleton lines={6} />
       </div>
@@ -94,7 +98,7 @@ export default function AccountPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-10 sm:px-6 lg:px-8">
         <ErrorNotice message={error} />
         <EmptyState
           icon="user"
@@ -130,8 +134,8 @@ export default function AccountPage() {
           <Card as="article">
             <CardBody className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm font-bold text-navy-950" dir="ltr">{order.number}</p>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="num text-sm font-bold text-ink" dir="ltr">{order.number}</p>
+                <p className="mt-1 text-xs text-ink-soft">
                   {order.created_at ? formatDate(order.created_at, locale) : t("order_placed")}
                   {typeof order.total_quantity === "number"
                     ? ` · ${t("order_quantity")}: ${formatCount(order.total_quantity, locale)}`
@@ -152,7 +156,7 @@ export default function AccountPage() {
 
   const rfqsTab = (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500">{t("account_rfqs_hint")}</p>
+      <p className="text-sm text-ink-soft">{t("account_rfqs_hint")}</p>
       {rfqs.length === 0 ? (
         <EmptyState icon="tag" title={t("no_rfqs")} actionHref="/rfq" actionLabel={t("rfq_banner_cta")} />
       ) : (
@@ -162,8 +166,8 @@ export default function AccountPage() {
               <Card as="article">
                 <CardBody className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-navy-950">{rfq.title}</p>
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="text-sm font-bold text-ink">{rfq.title}</p>
+                    <p className="mt-1 text-xs text-ink-soft">
                       {t("rfq_quantity_label")}: {formatCount(rfq.requested_quantity, locale)}
                       {rfq.created_at ? ` · ${formatDate(rfq.created_at, locale)}` : null}
                     </p>
@@ -181,23 +185,29 @@ export default function AccountPage() {
     </div>
   );
 
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold tracking-tight text-navy-950 sm:text-3xl">{t("account_title")}</h1>
-          <p className="mt-1.5 text-sm text-gray-500">{t("account_subtitle")}</p>
-          <p className="mt-3 text-sm text-navy-900">
-            {t("welcome")}
-            {fullName ? ` · ${fullName}` : null}
-            {" · "}
-            <span dir="ltr">{user.email}</span>
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={signOut}>{t("logout")}</Button>
-      </header>
+  const wishlistTab = (
+    <div className="space-y-4">
+      <p className="text-sm text-ink-soft">{t("wishlist_subtitle")}</p>
+      <WishlistPanel heading={false} />
+    </div>
+  );
 
-      <ErrorNotice message={error} className="mb-4" />
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+      <PageHeader
+        eyebrow={t("my_account")}
+        title={t("account_title")}
+        description={`${t("welcome")}${fullName ? ` · ${fullName}` : ""}`}
+        actions={<Button variant="outline" size="sm" onClick={signOut}>{t("logout")}</Button>}
+      />
+      {/* The address gets its own line and its own text node: it is the one
+          string on this page a shopper (and the E2E journey) reads back to
+          confirm which account is signed in. */}
+      <p className="-mt-4 text-sm text-ink-soft">
+        <span dir="ltr">{user.email}</span>
+      </p>
+
+      <ErrorNotice message={error} className="my-4" />
 
       {openOrder ? (
         <OrderDetail orderId={openOrder} onBack={() => setOpenOrder(null)} />
@@ -216,6 +226,12 @@ export default function AccountPage() {
               content: <AddressesPanel addresses={addresses} provinces={provinces} onChange={setAddresses} />,
             },
             { id: "rfqs", label: t("account_nav_rfqs"), content: rfqsTab },
+            {
+              id: "wishlist",
+              label: t("account_nav_wishlist"),
+              badge: wishlist.count > 0 ? formatCount(wishlist.count, locale) : undefined,
+              content: wishlistTab,
+            },
             { id: "settings", label: t("account_nav_settings"), content: <SettingsPanel user={user} onSaved={setUser} /> },
           ]}
         />

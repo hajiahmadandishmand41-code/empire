@@ -20,7 +20,7 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 
 ## Implemented but not production-proven
 
-- COD, RFQ/quotes, payout review, seller application, geography seed: implemented and covered by specs/E2E in CI, but not exercised against real delivery, real banks, or real sellers. New pagination request specs cover collection metadata, boundaries, seller isolation and query counts; consider them unverified until the current PR's backend CI passes.
+- COD, RFQ/quotes (with the seller inbox), payout review (with the amount confirmation), seller application, geography seed: implemented and covered by specs/E2E in CI, but not exercised against real delivery, real banks, or real sellers. New pagination request specs cover collection metadata, boundaries, seller isolation and query counts; consider them unverified until the current PR's backend CI passes.
 - RFQ/quote records created before the API currency fix may have been assigned the database default AFN instead of the intended currency. Do not automatically relabel existing amounts: identify and reconcile affected agreements using original commercial evidence. The currency regression specs must pass backend CI before this fix is considered verified.
 - Marketplace/B2B rely on native Spree behaviour; operators must configure commission rates, shipping zones/rates, catalogs and price lists for their business.
 
@@ -28,6 +28,22 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 
 - Storefront: lint, typecheck and production build run locally and in CI; Playwright E2E runs in CI against the Docker stack.
 - `apps/dashboard` and `apps/seller-dashboard`: Spree starters with contract tests; built/typechecked/linted in CI. They are not deeply customized for Empire beyond base path and contract checks.
+
+## Security posture
+
+- **CSP is header-based, not nonce-based.** `script-src` still admits `'unsafe-inline'`
+  because Next inlines its bootstrap scripts and the JSON-LD blocks are raw
+  `<script>` elements; what the policy does enforce is that no script, frame or
+  form target can come from another origin. Moving to a nonce policy means
+  threading the middleware nonce through every inline script, so it is a
+  follow-up rather than a half-done change.
+- **Refresh tokens are held in client storage**, not in an HttpOnly cookie. The
+  storefront's API client and its Playwright journey both depend on that
+  behaviour, so a cookie migration has to move the client, the tests and the
+  logout path together.
+- **Rate limiting is per client IP and per instance of the shared cache.** A
+  distributed attack from many addresses is not covered, and a null cache (test
+  environment) disables the counter by design.
 
 ## Deployment / operations
 

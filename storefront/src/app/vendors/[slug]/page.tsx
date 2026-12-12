@@ -113,7 +113,7 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
         <div className="-mt-12 sm:-mt-14">
           <Card className="overflow-hidden">
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:p-6">
-              <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-navy-50 shadow-raised sm:h-24 sm:w-24">
+              <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-paper-deep shadow-raised sm:h-24 sm:w-24">
                 {logo ? (
                   <Image src={logo} alt={t("vendor_logo_alt")} fill sizes="96px" className="object-cover" />
                 ) : (
@@ -123,13 +123,13 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl font-extrabold tracking-tight text-navy-950 sm:text-2xl">{seller.name}</h1>
+                  <h1 className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">{seller.name}</h1>
                   <Badge tone="jade" icon={<Icon name="shield" className="h-3 w-3" />}>{t("vendor_verified_note")}</Badge>
                 </div>
                 {seller.about ? (
-                  <p className="mt-2 max-w-3xl whitespace-pre-line text-sm leading-7 text-gray-600">{seller.about}</p>
+                  <p className="mt-2 max-w-3xl whitespace-pre-line text-sm leading-7 text-ink-soft">{seller.about}</p>
                 ) : null}
-                <p className="num mt-3 text-xs text-gray-500">{t("vendors_count", { count: total })}</p>
+                <p className="num mt-3 text-xs text-ink-soft">{t("vendors_count", { count: total })}</p>
               </div>
 
               <div className="flex shrink-0 flex-col gap-2 sm:items-end">
@@ -150,7 +150,7 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
         <div className="mt-6 grid gap-8 pb-12 lg:grid-cols-[1fr_20rem] lg:items-start">
           {/* ------------------------------------------------------ products */}
           <section aria-labelledby="vendor-products">
-            <h2 id="vendor-products" className="mb-4 text-lg font-extrabold tracking-tight text-navy-950">
+            <h2 id="vendor-products" className="mb-4 text-lg font-extrabold tracking-tight text-ink">
               {t("vendor_products_title")}
             </h2>
             {products.length ? (
@@ -182,16 +182,16 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
           <aside className="space-y-4 lg:sticky lg:top-32">
             {fields.length ? (
               <Card>
-                <h2 className="flex items-center gap-2 border-b border-gray-100 px-4 py-3 text-sm font-bold text-navy-950">
+                <h2 className="flex items-center gap-2 border-b border-line/60 px-4 py-3 text-sm font-bold text-ink">
                   <Icon name="building" className="h-4 w-4 text-jade-700" />
                   {t("company_title")}
                 </h2>
                 <dl className="space-y-0 px-4 py-2 text-sm">
                   {fields.map((field) => (
-                    <div key={field.key} className="flex items-start justify-between gap-4 border-b border-gray-100 py-2.5 last:border-0">
-                      <dt className="shrink-0 text-gray-500">{field.label || field.key}</dt>
+                    <div key={field.key} className="flex items-start justify-between gap-4 border-b border-line/60 py-2.5 last:border-0">
+                      <dt className="shrink-0 text-ink-soft">{field.label || field.key}</dt>
                       <dd
-                        className="min-w-0 text-end font-medium text-navy-900"
+                        className="min-w-0 text-end font-medium text-ink"
                         // A code, registration number or phone stays LTR inside
                         // Dari copy; prose follows the page direction.
                         dir={field.field_type === "number" || !/[\u0600-\u06FF]/.test(String(field.value ?? "")) ? "ltr" : undefined}
@@ -206,18 +206,18 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
 
             {policies.length ? (
               <Card>
-                <h2 className="flex items-center gap-2 border-b border-gray-100 px-4 py-3 text-sm font-bold text-navy-950">
+                <h2 className="flex items-center gap-2 border-b border-line/60 px-4 py-3 text-sm font-bold text-ink">
                   <Icon name="shield" className="h-4 w-4 text-jade-700" />
                   {t("vendor_policies_title")}
                 </h2>
                 <div className="space-y-4 px-4 py-3">
                   {policies.map((policy) => (
                     <div key={policy.id}>
-                      <h3 className="text-sm font-bold text-navy-900">{policy.name}</h3>
+                      <h3 className="text-sm font-bold text-ink">{policy.name}</h3>
                       {policy.body ? (
                         /** Seller-authored HTML is not injected; the plain-text
                          * body carries the same terms without an XSS path. */
-                        <p className="mt-1 whitespace-pre-line text-xs leading-6 text-gray-600">{policy.body}</p>
+                        <p className="mt-1 whitespace-pre-line text-xs leading-6 text-ink-soft">{policy.body}</p>
                       ) : null}
                     </div>
                   ))}
@@ -226,12 +226,12 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
             ) : null}
 
             <Card>
-              <h2 className="flex items-center gap-2 border-b border-gray-100 px-4 py-3 text-sm font-bold text-navy-950">
+              <h2 className="flex items-center gap-2 border-b border-line/60 px-4 py-3 text-sm font-bold text-ink">
                 <Icon name="truck" className="h-4 w-4 text-jade-700" />
                 {t("shipping_title")}
               </h2>
-              <p className="px-4 py-3 text-xs leading-6 text-gray-600">{t("shipping_body")}</p>
-              <p className="border-t border-gray-100 px-4 py-3 text-xs leading-6 text-gray-600">{t("footer_payment_body")}</p>
+              <p className="px-4 py-3 text-xs leading-6 text-ink-soft">{t("shipping_body")}</p>
+              <p className="border-t border-line/60 px-4 py-3 text-xs leading-6 text-ink-soft">{t("footer_payment_body")}</p>
             </Card>
           </aside>
         </div>

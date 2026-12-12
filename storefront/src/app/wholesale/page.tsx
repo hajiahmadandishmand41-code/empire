@@ -76,7 +76,7 @@ export default async function WholesalePage() {
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">{t("wholesale_title")}</h1>
             <p className="mt-4 text-base leading-8 text-navy-100 sm:text-lg">{t("wholesale_subtitle")}</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/rfq" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-saffron-400 px-6 text-sm font-bold text-navy-950 transition-colors hover:bg-saffron-300">
+              <Link href="/rfq" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-saffron-400 px-6 text-sm font-bold text-ink transition-colors hover:bg-saffron-300">
                 <Icon name="quote" className="h-4 w-4" />
                 {t("rfq_banner_cta")}
               </Link>
@@ -94,7 +94,7 @@ export default async function WholesalePage() {
 
         {/* ---------------------------------------------------------- pillars */}
         <section aria-labelledby="wholesale-pillars" className="mb-12">
-          <h2 id="wholesale-pillars" className="mb-5 text-xl font-extrabold tracking-tight text-navy-950 sm:text-2xl">
+          <h2 id="wholesale-pillars" className="mb-5 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
             {t("wholesale_pillars_title")}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -103,8 +103,8 @@ export default async function WholesalePage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-jade-50">
                   <Icon name={pillar.icon} className="h-5 w-5 text-jade-800" />
                 </span>
-                <h3 className="mt-3 text-base font-bold text-navy-950">{pillar.title}</h3>
-                <p className="mt-1.5 text-sm leading-7 text-gray-600">{pillar.body}</p>
+                <h3 className="mt-3 text-base font-bold text-ink">{pillar.title}</h3>
+                <p className="mt-1.5 text-sm leading-7 text-ink-soft">{pillar.body}</p>
               </Card>
             ))}
           </div>
@@ -113,7 +113,7 @@ export default async function WholesalePage() {
         {/* ------------------------------------------------------------ steps */}
         <section aria-labelledby="wholesale-steps" className="mb-12 grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
           <Card>
-            <h2 id="wholesale-steps" className="border-b border-gray-100 px-5 py-4 text-lg font-extrabold tracking-tight text-navy-950">
+            <h2 id="wholesale-steps" className="border-b border-line/60 px-5 py-4 text-lg font-extrabold tracking-tight text-ink">
               {t("wholesale_how_title")}
             </h2>
             <ol className="space-y-5 px-5 py-5">
@@ -126,7 +126,7 @@ export default async function WholesalePage() {
                 </li>
               ))}
             </ol>
-            <div className="border-t border-gray-100 px-5 py-4">
+            <div className="border-t border-line/60 px-5 py-4">
               <Link href="/rfq" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 text-sm font-bold text-white transition-colors hover:bg-navy-800">
                 <Icon name="quote" className="h-4 w-4" />
                 {t("nav_rfq")}
@@ -135,20 +135,20 @@ export default async function WholesalePage() {
           </Card>
 
           <Card>
-            <h2 className="border-b border-gray-100 px-4 py-3 text-sm font-bold text-navy-950">{t("wholesale_rules_title")}</h2>
+            <h2 className="border-b border-line/60 px-4 py-3 text-sm font-bold text-ink">{t("wholesale_rules_title")}</h2>
             <div className="px-4 py-2">
               <DataRow label={t("wholesale_rule_moq")} value={t("wholesale_rule_moq_value")} />
               <DataRow label={t("wholesale_rule_multiple")} value={t("wholesale_rule_multiple_value")} />
               <DataRow label={t("wholesale_rule_carton")} value={t("wholesale_rule_carton_value")} />
               <DataRow label={t("wholesale_rule_payment")} value={t("wholesale_rule_payment_value")} />
             </div>
-            <p className="border-t border-gray-100 px-4 py-3 text-xs leading-6 text-gray-500">{t("wholesale_rules_note")}</p>
+            <p className="border-t border-line/60 px-4 py-3 text-xs leading-6 text-ink-soft">{t("wholesale_rules_note")}</p>
           </Card>
         </section>
 
         {/* ------------------------------------------------- curated products */}
         <section aria-labelledby="wholesale-products">
-          <h2 id="wholesale-products" className="mb-4 text-xl font-extrabold tracking-tight text-navy-950 sm:text-2xl">
+          <h2 id="wholesale-products" className="mb-4 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
             {t("wholesale_products_title")}
           </h2>
           {products.length ? (

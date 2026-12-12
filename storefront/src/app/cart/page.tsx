@@ -28,9 +28,9 @@ export default function CartPage() {
   return <div className="mx-auto max-w-4xl space-y-6">
     <h1 className="text-3xl font-bold">{t("your_cart")}</h1>
     <ErrorNotice message={error} />
-    {loading ? <p role="status">{t("loading")}</p> : !cart || cart.items.length === 0 ? <div className="rounded-xl border bg-white p-10 text-center"><p className="mb-2 text-xl">{t("cart_empty")}</p><p className="mb-6 text-gray-500">{t("cart_empty_message")}</p><Link href="/products" className="rounded-lg bg-navy-900 px-5 py-3 text-white">{t("continue_shopping")}</Link></div> : <>
+    {loading ? <p role="status">{t("loading")}</p> : !cart || cart.items.length === 0 ? <div className="rounded-xl border bg-white p-10 text-center"><p className="mb-2 text-xl">{t("cart_empty")}</p><p className="mb-6 text-ink-soft">{t("cart_empty_message")}</p><Link href="/products" className="rounded-lg bg-navy-900 px-5 py-3 text-white">{t("continue_shopping")}</Link></div> : <>
       <div className="space-y-4">{cart.items.map((item) => <article key={item.id} data-testid="cart-item" className="flex flex-wrap items-center gap-4 rounded-xl border bg-white p-5">
-        <div className="min-w-48 flex-1"><Link href={`/products/${item.slug}`} className="font-semibold">{item.name}</Link><p className="mt-1 text-sm text-gray-500">{money(item.price)}</p></div>
+        <div className="min-w-48 flex-1"><Link href={`/products/${item.slug}`} className="font-semibold">{item.name}</Link><p className="mt-1 text-sm text-ink-soft">{money(item.price)}</p></div>
         <div className="flex items-center gap-2" dir="ltr">
           <button type="button" aria-label={t("decrease_quantity")} disabled={busy || item.quantity <= 1} onClick={() => change(item.id, item.quantity - 1)} className="h-9 w-9 rounded border text-lg disabled:opacity-40">−</button>
           <output aria-label={t("quantity")} data-testid="item-quantity" className="w-10 text-center">{item.quantity}</output>

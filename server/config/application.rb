@@ -65,6 +65,13 @@ module SpreeStarter
       config.active_record.encryption[key] = value if value
     end
 
+    # Credential endpoints are rate limited in one Rack middleware rather than
+    # in Spree's controllers, which this app does not own. It sits after
+    # RemoteIp so the counter is keyed on the resolved client address, and after
+    # the request id so a throttled request still carries one in the logs.
+    require_relative '../lib/empire/rate_limit'
+    config.middleware.insert_after ActionDispatch::RemoteIp, Empire::RateLimit
+
     config.action_mailer.deliver_later_queue_name = :mailers
     config.active_storage.queues.purge = :active_storage_purge
     config.active_storage.queues.analysis = :active_storage_analysis

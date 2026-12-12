@@ -22,7 +22,7 @@ export function SellerCard({ seller, locale }: { seller: Seller; locale: Locale 
   return (
     <Link
       href={href}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-navy-200 hover:shadow-raised"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-line hover:shadow-raised"
     >
       <div className="relative h-20 w-full overflow-hidden bg-navy-900">
         {cover ? (
@@ -33,7 +33,7 @@ export function SellerCard({ seller, locale }: { seller: Seller; locale: Locale 
       </div>
 
       <div className="-mt-8 flex flex-1 flex-col px-4 pb-4">
-        <span className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-navy-50 shadow-card">
+        <span className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-paper-deep shadow-card">
           {logo ? (
             <Image src={logo} alt={t("vendor_logo_alt")} fill sizes="64px" className="object-cover" />
           ) : (
@@ -41,13 +41,13 @@ export function SellerCard({ seller, locale }: { seller: Seller; locale: Locale 
           )}
         </span>
 
-        <h3 className="mt-2.5 line-clamp-1 text-sm font-bold text-navy-950">{seller.name}</h3>
+        <h3 className="mt-2.5 line-clamp-1 text-sm font-bold text-ink">{seller.name}</h3>
         <p className="mt-1 flex items-center gap-1.5 text-2xs font-semibold text-jade-700">
           <Icon name="shield" className="h-3.5 w-3.5 shrink-0" />
           {t("vendor_verified_note")}
         </p>
 
-        {about ? <p className="mt-2 line-clamp-2 text-xs leading-5 text-gray-500">{about}</p> : null}
+        {about ? <p className="mt-2 line-clamp-2 text-xs leading-5 text-ink-soft">{about}</p> : null}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <Badge tone="outline">{t("seller_card_products")}</Badge>

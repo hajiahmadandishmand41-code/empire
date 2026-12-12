@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_13_000103) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -80,6 +80,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_000103) do
     t.datetime "reviewed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "first_approved_by_id"
+    t.datetime "first_approved_at"
+    t.decimal "first_approved_amount", precision: 15, scale: 2
     t.index ["payout_id"], name: "index_empire_payout_requests_on_payout_id"
     t.index ["reviewed_by_id"], name: "index_empire_payout_requests_on_reviewed_by_id"
     t.index ["seller_id", "currency"], name: "index_empire_one_open_payout_request", unique: true, where: "(status = 0)"

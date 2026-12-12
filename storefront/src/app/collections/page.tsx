@@ -42,8 +42,8 @@ export default async function CollectionsPage() {
       <Breadcrumbs items={crumbs} className="mb-5" />
 
       <header className="mb-7 max-w-3xl">
-        <h1 className="text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">{t("collections_title")}</h1>
-        <p className="mt-3 text-base leading-8 text-gray-600">{t("collections_subtitle")}</p>
+        <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t("collections_title")}</h1>
+        <p className="mt-3 text-base leading-8 text-ink-soft">{t("collections_subtitle")}</p>
       </header>
 
       {failed ? (
@@ -66,7 +66,7 @@ export default async function CollectionsPage() {
               <li key={collection.id}>
                 <Card className="group h-full overflow-hidden transition-shadow hover:shadow-raised">
                   <Link href={`/collections/${collection.permalink}`} className="flex h-full flex-col">
-                    <span className="relative block aspect-[16/9] w-full overflow-hidden bg-navy-50">
+                    <span className="relative block aspect-[16/9] w-full overflow-hidden bg-paper-deep">
                       {image ? (
                         <Image
                           src={image}
@@ -82,14 +82,14 @@ export default async function CollectionsPage() {
                       )}
                     </span>
                     <span className="flex flex-1 flex-col p-4">
-                      <span className="text-base font-bold text-navy-950 group-hover:text-jade-800">{collection.name}</span>
+                      <span className="text-base font-bold text-ink group-hover:text-jade-800">{collection.name}</span>
                       {collection.description ? (
-                        <span className="mt-1.5 line-clamp-2 flex-1 text-sm leading-7 text-gray-600">{collection.description}</span>
+                        <span className="mt-1.5 line-clamp-2 flex-1 text-sm leading-7 text-ink-soft">{collection.description}</span>
                       ) : (
                         <span className="flex-1" />
                       )}
                       {typeof collection.products_count === "number" ? (
-                        <span className="num mt-3 text-xs text-gray-500">
+                        <span className="num mt-3 text-xs text-ink-soft">
                           {t("results_count", { count: formatCount(collection.products_count, locale) })}
                         </span>
                       ) : null}

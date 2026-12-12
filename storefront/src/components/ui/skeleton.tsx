@@ -7,7 +7,7 @@ export function Skeleton({ className }: { className?: string }) {
 /** Loading states are designed, not a word: the shape of what is coming. */
 export function ProductCardSkeleton() {
   return (
-    <div className="rounded-2xl border border-gray-200/90 bg-white p-3 shadow-card" aria-hidden="true">
+    <div className="rounded-2xl border border-line/90 bg-white p-3 shadow-card" aria-hidden="true">
       <Skeleton className="mb-3 aspect-square w-full rounded-xl" />
       <Skeleton className="mb-2 h-4 w-4/5" />
       <Skeleton className="mb-3 h-4 w-2/5" />
@@ -31,7 +31,7 @@ export function RowSkeleton({ lines = 3 }: { lines?: number }) {
     <div className="space-y-3" role="status" aria-live="polite">
       <span className="sr-only">…</span>
       {Array.from({ length: lines }, (_, index) => (
-        <div key={index} className="rounded-2xl border border-gray-200/90 bg-white p-4" aria-hidden="true">
+        <div key={index} className="rounded-2xl border border-line/90 bg-white p-4" aria-hidden="true">
           <Skeleton className="mb-2 h-4 w-1/3" />
           <Skeleton className="h-4 w-2/3" />
         </div>

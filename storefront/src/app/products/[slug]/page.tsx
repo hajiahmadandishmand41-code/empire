@@ -73,7 +73,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                  * field carries the same information safely. */
                 <p className="whitespace-pre-line text-sm leading-8 text-gray-700">{description}</p>
               ) : (
-                <p className="text-sm text-gray-500">{t("spec_no_data")}</p>
+                <p className="text-sm text-ink-soft">{t("spec_no_data")}</p>
               ),
             },
             {
@@ -86,7 +86,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                   </div>
                 </Card>
               ) : (
-                <p className="text-sm text-gray-500">{t("spec_no_data")}</p>
+                <p className="text-sm text-ink-soft">{t("spec_no_data")}</p>
               ),
             },
             {
@@ -102,7 +102,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                     <Icon name="wallet" className="mt-1 h-4 w-4 shrink-0 text-jade-700" />
                     {t("footer_payment_body")}
                   </p>
-                  <p className="text-gray-500">{t("shipping_body")}</p>
+                  <p className="text-ink-soft">{t("shipping_body")}</p>
                 </div>
               ),
             },
@@ -117,8 +117,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <div className="grid gap-4 sm:grid-cols-2">
             {product.seller.policies.map((policy) => (
               <Card key={policy.id} className="p-4">
-                <h3 className="text-sm font-bold text-navy-950">{policy.name}</h3>
-                {policy.body ? <p className="mt-1.5 whitespace-pre-line text-xs leading-6 text-gray-600">{policy.body}</p> : null}
+                <h3 className="text-sm font-bold text-ink">{policy.name}</h3>
+                {policy.body ? <p className="mt-1.5 whitespace-pre-line text-xs leading-6 text-ink-soft">{policy.body}</p> : null}
               </Card>
             ))}
           </div>

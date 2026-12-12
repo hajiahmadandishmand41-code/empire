@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CartProvider } from "@/components/cart-context";
+import { WishlistProvider } from "@/components/wishlist-context";
 import { LocaleProvider } from "@/components/locale-provider";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
@@ -18,10 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Theme colour matches the header so the browser chrome on mid-range Android
- * devices does not flash white above a navy header. */
+/** Theme colour matches the page's paper wash, so the browser chrome on
+ * mid-range Android devices does not flash a different shade above it. */
 export const viewport: Viewport = {
-  themeColor: "#0a1a33",
+  themeColor: "#faf7f1",
   width: "device-width",
   initialScale: 1,
 };
@@ -30,14 +31,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await currentLocale();
   return (
     <html lang={LOCALE_HTML_LANG[locale]} dir={LOCALE_DIRECTION[locale]} suppressHydrationWarning>
-      <body className="flex min-h-screen flex-col bg-gray-50 font-sans text-navy-950 antialiased">
+      <body className="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
         <LocaleProvider locale={locale}>
-          <CartProvider>
-            <a href="#main" className="skip-link">{translate(locale, "skip_to_content")}</a>
-            <Header />
-            <main id="main" className="flex-1">{children}</main>
-            <Footer />
-          </CartProvider>
+          <WishlistProvider>
+            <CartProvider>
+              <a href="#main" className="skip-link">{translate(locale, "skip_to_content")}</a>
+              <Header />
+              <main id="main" className="flex-1">{children}</main>
+              <Footer />
+            </CartProvider>
+          </WishlistProvider>
         </LocaleProvider>
       </body>
     </html>

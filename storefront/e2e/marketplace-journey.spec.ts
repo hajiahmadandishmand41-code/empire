@@ -46,10 +46,23 @@ test("full marketplace and B2B journey against the live Backend", async () => {
   const adminToken = adminLogin.token as string;
   expect(adminToken).toBeTruthy();
 
+  // Geography: the endpoint paginates (25 by default, 100 maximum), so the
+  // storefront asks for the ceiling. Afghanistan has 34 provinces and every
+  // one of them has to arrive — the last nine used to be silently dropped.
+  const provinces = await store("GET", "/empire/provinces?limit=100", {});
+  expect(provinces.meta.limit).toBe(100);
+  expect(provinces.data.length).toBe(34);
+  expect(provinces.data.length).toBe(provinces.meta.count);
+
   // Seller applies, only staff approves.
   const sellerEmail = `journey.seller.${run}@empire.test`;
-  const application = await store("POST", "/empire/seller_applications", { body: { email: sellerEmail, password: "JourneySeller123!", password_confirmation: "JourneySeller123!", shop_name: `Empire Journey ${run}`, registration_number: `REG-${run}` }, status: 201 });
+  const application = await store("POST", "/empire/seller_applications", { body: { email: sellerEmail, password: "JourneySeller123!", password_confirmation: "JourneySeller123!", shop_name: `Empire Journey ${run}`, registration_number: `REG-${run}`, legal_name: `Empire Journey ${run} Ltd`, name: "Journey Owner", phone: "0700123456", city: "کابل", description: "فروشگاه آزمایشی سفر" }, status: 201 });
   expect(application.status).not.toBe("approved");
+  // The application is not lossy: what the form collected is on the seller.
+  const applicant = await admin("GET", `/sellers/${application.id}`, adminToken);
+  expect(applicant.legal_name).toBe(`Empire Journey ${run} Ltd`);
+  expect(applicant.metadata.empire_application).toMatchObject({ owner_name: "Journey Owner", phone: "0700123456", city: "کابل" });
+  expect(applicant.about).toBe("فروشگاه آزمایشی سفر");
   await admin("PATCH", `/sellers/${application.id}/approve`, adminToken, { override_requirements: true });
   const sellerLogin = await seller("POST", "/auth/login", "", "", { email: sellerEmail, password: "JourneySeller123!" });
   const sellerToken = sellerLogin.token as string;
@@ -145,9 +158,20 @@ test("full marketplace and B2B journey against the live Backend", async () => {
   }, { timeout: 45000, intervals: [1000, 2000, 3000] }).toBe(true);
   const payoutRequest = await seller("POST", "/empire/payout_requests", sellerToken, sellerId, { note: "Journey settlement review" }, 201);
   expect(payoutRequest.status).toBe("requested");
-  const review = await admin("PATCH", `/empire/payout_requests/${payoutRequest.id}/approve`, adminToken);
+  const sellerBalances = await seller("GET", "/balances", sellerToken, sellerId);
+  const payable = sellerBalances.data.find((balance: any) => Number(balance.balance) > 0).balance as string;
+  const queue = await admin("GET", "/empire/payout_requests", adminToken);
+  const queued = queue.data.find((row: any) => row.id === payoutRequest.id);
+  expect(queued.seller_name).toBe(`Empire Journey ${run}`);
+  expect(Number(queued.expected_amount)).toBe(Number(payable));
+  // A blind approval is refused: the reviewer has to name the figure.
+  await admin("PATCH", `/empire/payout_requests/${payoutRequest.id}/approve`, adminToken, {}, 422);
+  // A stale figure is refused too, rather than sent.
+  await admin("PATCH", `/empire/payout_requests/${payoutRequest.id}/approve`, adminToken, { amount: String(Number(payable) - 1) }, 422);
+  const review = await admin("PATCH", `/empire/payout_requests/${payoutRequest.id}/approve`, adminToken, { amount: payable });
   expect(review.status).toBe("approved");
   expect(review.payout_id).toBeTruthy();
+  expect(Number(review.payout_amount)).toBe(Number(payable));
   await admin("PATCH", `/seller_payouts/${review.payout_id}/complete`, adminToken, {});
   await expect.poll(async () => {
     const balances = await seller("GET", "/balances", sellerToken, sellerId);
@@ -187,7 +211,17 @@ test("full marketplace and B2B journey against the live Backend", async () => {
 
   // RFQ: buyer requests, seller quotes, buyer accepts.
   const rfq = await store("POST", "/empire/rfqs", { token: buyerToken, body: { title: `Journey RFQ ${run}`, requested_quantity: 10, company_id: company.id, variant_id: variantId, description: "درخواست قیمت عمده آزمایشی" }, status: 201 });
+  // The seller's inbox is the read half of quoting: the request addressed to
+  // them (or open to all) arrives with no quote yet, and quoting is Spree's own
+  // write path rather than a second one.
+  const inbox = await seller("GET", "/empire/rfqs", sellerToken, sellerId);
+  const inboxRow = inbox.data.find((row: any) => row.id === rfq.id);
+  expect(inboxRow).toBeTruthy();
+  expect(inboxRow.quote).toBeNull();
+  expect(inboxRow.requested_quantity).toBe(10);
   const quote = await seller("POST", "/empire/quotes", sellerToken, sellerId, { rfq_id: rfq.id, amount: "900.00", notes: "Journey wholesale quote" }, 201);
+  const afterQuote = await seller("GET", "/empire/rfqs", sellerToken, sellerId);
+  expect(afterQuote.data.find((row: any) => row.id === rfq.id).quote.status).toBe("pending");
   const accepted = await store("POST", `/empire/rfqs/${rfq.id}/quotes/${quote.id}/accept`, { token: buyerToken });
   expect(accepted.status).toBe("accepted");
   expect(accepted.quotes.find((row: any) => row.id === quote.id).status).toBe("accepted");

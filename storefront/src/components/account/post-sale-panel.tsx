@@ -128,7 +128,7 @@ export function PostSalePanel({ order }: { order: Order }) {
     finally { setBusy(false); }
   }
 
-  if (loading) return <p role="status" className="text-sm text-gray-500">{t("loading")}</p>;
+  if (loading) return <p role="status" className="text-sm text-ink-soft">{t("loading")}</p>;
 
   return (
     <Card>
@@ -141,7 +141,7 @@ export function PostSalePanel({ order }: { order: Order }) {
           </InlineNotice>
         ) : null}
 
-        <div role="tablist" className="flex gap-1 border-b border-gray-200">
+        <div role="tablist" className="flex gap-1 border-b border-line">
           {(["return", "claim"] as Mode[]).map((kind) => (
             <button
               key={kind}
@@ -151,8 +151,8 @@ export function PostSalePanel({ order }: { order: Order }) {
               onClick={() => { setMode(kind); setReasonId(""); setQuantities({}); setMemo(""); }}
               className={
                 mode === kind
-                  ? "-mb-px border-b-2 border-jade-700 px-3 py-2.5 text-sm font-semibold text-navy-950"
-                  : "-mb-px border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold text-gray-500 hover:text-navy-800"
+                  ? "-mb-px border-b-2 border-jade-700 px-3 py-2.5 text-sm font-semibold text-ink"
+                  : "-mb-px border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold text-ink-soft hover:text-ink"
               }
             >
               {kind === "return" ? t("returns_tab") : t("claims_tab")}
@@ -174,8 +174,8 @@ export function PostSalePanel({ order }: { order: Order }) {
             <EmptyState icon="package" title={t("no_returnable_units")} message={t("no_returnable_units_body")} />
           ) : (
             <form onSubmit={submit} className="space-y-4" data-testid="return-form">
-              <h3 className="text-sm font-bold text-navy-950">{t("open_return")}</h3>
-              <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+              <h3 className="text-sm font-bold text-ink">{t("open_return")}</h3>
+              <ul className="divide-y divide-gray-100 rounded-xl border border-line">
                 {returnable.map((unit) => (
                   <UnitRow
                     key={unit.id}
@@ -204,8 +204,8 @@ export function PostSalePanel({ order }: { order: Order }) {
           <EmptyState icon="package" title={t("no_claimable_items")} />
         ) : (
           <form onSubmit={submit} className="space-y-4" data-testid="claim-form">
-            <h3 className="text-sm font-bold text-navy-950">{t("open_claim")}</h3>
-            <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+            <h3 className="text-sm font-bold text-ink">{t("open_claim")}</h3>
+            <ul className="divide-y divide-gray-100 rounded-xl border border-line">
               {claimable.map((line) => (
                 <UnitRow
                   key={line.id}
@@ -231,8 +231,8 @@ export function PostSalePanel({ order }: { order: Order }) {
           </form>
         )}
 
-        <p className="text-xs leading-5 text-gray-500">{t("post_sale_help")}</p>
-        <dl className="rounded-xl bg-navy-50 p-4">
+        <p className="text-xs leading-5 text-ink-soft">{t("post_sale_help")}</p>
+        <dl className="rounded-xl bg-paper-deep p-4">
           <DataRow label={t("order_number")} value={order.number} dir="ltr" />
           <DataRow label={t("post_sale_approval_note")} value={t("post_sale_staff_decides")} />
         </dl>
@@ -249,12 +249,12 @@ function UnitRow({ id, name, options, max, hint, value, onChange, quantityLabel 
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 p-3.5">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-navy-900">{name}</p>
-        {options ? <p className="text-2xs text-gray-500">{options}</p> : null}
-        <p className="text-2xs text-gray-500">{hint}</p>
+        <p className="text-sm font-semibold text-ink">{name}</p>
+        {options ? <p className="text-2xs text-ink-soft">{options}</p> : null}
+        <p className="text-2xs text-ink-soft">{hint}</p>
       </div>
       <label htmlFor={inputId} className="flex items-center gap-2 text-sm">
-        <span className="text-gray-600">{quantityLabel}</span>
+        <span className="text-ink-soft">{quantityLabel}</span>
         <input
           id={inputId}
           type="number"
@@ -263,7 +263,7 @@ function UnitRow({ id, name, options, max, hint, value, onChange, quantityLabel 
           max={max}
           value={value}
           onChange={(event) => onChange(Number(event.target.value))}
-          className="h-9 w-20 rounded-lg border border-gray-300 px-2 text-sm"
+          className="h-9 w-20 rounded-lg border border-line px-2 text-sm"
         />
       </label>
     </li>
@@ -285,14 +285,14 @@ function History({ mode, returns, claims, order, statusLabel, statusTone }: {
   const empty = mode === "return" ? t("no_returns") : t("no_claims");
   return (
     <section>
-      <h3 className="mb-2 text-sm font-bold text-navy-950">{t("post_sale_history")}</h3>
+      <h3 className="mb-2 text-sm font-bold text-ink">{t("post_sale_history")}</h3>
       {rows.length === 0 ? (
-        <p className="text-sm text-gray-500">{empty}</p>
+        <p className="text-sm text-ink-soft">{empty}</p>
       ) : (
-        <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+        <ul className="divide-y divide-gray-100 rounded-xl border border-line">
           {rows.map((record) => (
             <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 p-3.5 text-sm">
-              <span className="font-semibold text-navy-900" dir="ltr">{record.number}</span>
+              <span className="font-semibold text-ink" dir="ltr">{record.number}</span>
               <Badge tone={statusTone(mode, record.status)}>{statusLabel(mode, record.status)}</Badge>
               {record.refund_total ? <Price amount={record.refund_total} currency={order.currency} locale={locale} size="sm" /> : null}
             </li>
