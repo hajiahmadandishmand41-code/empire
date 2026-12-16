@@ -9,9 +9,9 @@ The approved target is four independently deployable parts:
 3. **Admin Dashboard** — Vite/React application in `apps/dashboard`.
 4. **Seller Dashboard** — Vite/React application in `apps/seller-dashboard`.
 
-This is the approved target topology. The current Vercel account has three Production-target deployments in `READY` state on `main` commit `837c0b1`: Storefront (`empire-dprj`, Next.js), Admin Dashboard (`empire`, Vite with `@spree/dashboard 6.0.4`), and Seller Dashboard (`empire-ljxs`, Vite with `@spree/seller-dashboard 6.0.4`). This confirms deployment builds, not end-to-end API readiness. No Empire Backend service is deployed on Render. All three Vercel projects currently have only default `vercel.app` domains, no custom domain, and SSO protection set to `all_except_custom_domains`; the default URLs are therefore not a public launch setup.
+The Vercel account currently has three Production-target deployments in `READY` state on `main` commit `2659875854bbf88a0f2ac5f0ca2979bec990fba8` (2026-12-12): Storefront (`empire-dprj`, Next.js), Admin Dashboard (`empire`, Vite with `@spree/dashboard 6.0.4`), and Seller Dashboard (`empire-ljxs`, Vite with `@spree/seller-dashboard 6.0.4`). Their deployment records report region `iad1`. This confirms deployment builds, not end-to-end API readiness. The last Render inventory recorded in this review history (2026-12-10) showed no Empire Backend service or Render PostgreSQL instance; re-check the selected Render workspace before treating that as the current state. The current Vercel project records list only `vercel.app` domains, no custom domains, and SSO protection `all_except_custom_domains`; the default URLs remain SSO-protected and are not a public launch setup.
 
-The current project-level Vercel environment inventories do not contain the required application connection variables `API_INTERNAL_URL`, `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY`, or `VITE_SPREE_API_URL`. No Vercel platform-level rewrite routes are configured; the Storefront's Next.js rewrites are a separate application-level setting. Do not treat the Production deployment state as proof that the frontends can reach the Backend.
+The last project-level Vercel environment-key inventory (2026-12-10) did not show the required application variables `API_INTERNAL_URL`, `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY`, or `VITE_SPREE_API_URL`; their presence has not been re-verified in this review. Re-check variable **names only** before deployment; do not expose their values. No Vercel platform-level rewrite routes were recorded on 2026-12-10; the Storefront's Next.js rewrites are a separate application-level setting. A `READY` Production deployment does not prove that the frontends can reach the Backend.
 
 ## Local / CI stack (Docker Compose)
 
@@ -39,8 +39,8 @@ The Render Blueprint is `render.yaml`. It defines only the Empire Backend servic
 
 ### Neon Marketplace setup
 
-1. **Do not treat the current Vercel Neon resource as the production Empire database.** The Vercel team currently has a Native Neon Marketplace resource named `neon-cinnabar-drum` (external resource ID `holy-haze-61092395`). Its recorded region is `iad1` and Managed Better Auth is enabled. Vercel currently attaches this resource to all three Empire frontend projects (`empire-dprj`, `empire`, and `empire-ljxs`) and syncs database, Neon Auth, and object-storage environment variables into their Preview and Production environments. The secret values were not read. The connected Neon management account cannot currently see this external resource ID, so its schema, roles, and actual data ownership remain unverified.
-2. The separate Neon management account currently exposes a different project, `Jametulhoda` (`muddy-sea-79244633`, `aws-us-east-1`); its inspected schema is not the Empire/Spree schema. Do not use it as a substitute for the Vercel-managed resource.
+1. **Do not treat the Vercel-linked Neon resource as the verified production Empire database.** The Vercel integration inventory last reviewed on 2026-12-10 listed `neon-cinnabar-drum` (external resource ID `holy-haze-61092395`) in region `iad1`, with Managed Better Auth enabled, attached to the three frontend projects (`empire-dprj`, `empire`, `empire-ljxs`) and syncing database, Neon Auth, and object-storage variables to Preview and Production. Secret values were not read. A fresh Neon management search in this review did not return a project named Empire. Its schema, roles, data ownership, and whether it contains real Empire data remain unverified.
+2. The separate Neon management account was previously found to expose `Jametulhoda` (`muddy-sea-79244633`, `aws-us-east-1`), whose inspected schema was not the Empire/Spree schema. Do not use it as a substitute for the Vercel-linked resource.
 3. Before connecting Render, the database owner must make the intended Neon project visible to the Neon management account and verify its schema and data owner. The target must be a dedicated Empire project in `fra1` (Frankfurt), with Managed Better Auth OFF and Realtime OFF.
 4. Do not attach the database credentials to a customer-facing Vercel project. The Storefront and dashboards must never receive a database URL. If Marketplace requires a Vercel project selection, use an infrastructure-only project rather than one of the current Empire frontend projects.
 5. Create two Neon roles:
@@ -85,7 +85,7 @@ After the migration workflow reports **PASS**, manually deploy `empire-backend` 
 7. Manually deploy the Render service, then run backend smoke tests and backup/restore validation.
 8. Only after Backend readiness, configure the Storefront and dashboard API origins and their public publishable key. Never configure a database URL in any frontend.
 
-Do not migrate or relabel existing financial/customer data without first locating the actual source database and taking a verified backup. The current Render workspace inventory showed no PostgreSQL instance and no Empire Backend service; that does not prove that no database exists outside this Render workspace.
+Do not migrate or relabel existing financial/customer data without first locating the actual source database and taking a verified backup. The Render workspace inventory last recorded on 2026-12-10 showed no PostgreSQL instance and no Empire Backend service. The current workspace inventory still needs confirmation; that older result does not prove that no database exists outside the selected Render workspace.
 
 ## Cross-origin Admin and Seller Dashboards
 
@@ -149,10 +149,10 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 
 ## What is NOT done
 
-- No Neon database provisioned.
-- No Render Empire Backend service provisioned.
+- No dedicated, verified Empire Neon project/schema has been identified; the Vercel-linked Neon resource above remains unverified.
+- No Render Empire Backend service was listed in the 2026-12-10 inventory; current status requires a fresh workspace check.
 - No production migration or seed executed.
-- No Empire Backend production deployment performed. The three Vercel frontends do have Production-target deployments, but they lack custom public domains and the required Backend API environment configuration.
+- No Empire Backend production deployment is verified. The three Vercel frontends have `READY` Production-target deployments on `main` commit `2659875854bbf88a0f2ac5f0ca2979bec990fba8`, but remain SSO-protected on default domains; API connectivity and required environment-key presence still require verification.
 - No Vercel project settings or frontend environment variables changed.
 - No real payment gateway or carrier connected.
 - Backup automation and restore procedure still require operational verification.
