@@ -170,8 +170,8 @@ if (!empireBackend) fail('render.yaml is missing the empire-backend service');
 if (empireBackend.runtime !== 'docker' || empireBackend.dockerfilePath !== './server/Dockerfile' || empireBackend.dockerContext !== '.') {
   fail('Render Backend must build the approved server/Dockerfile from repository root');
 }
-if (empireBackend.region !== 'frankfurt' || empireBackend.plan !== '1c-2g') {
-  fail('Render Backend must retain the reviewed Frankfurt / 1c-2g baseline until an explicit infrastructure decision changes it');
+if (empireBackend.region !== 'frankfurt' || empireBackend.plan !== 'free') {
+  fail('Render Backend must use the Frankfurt / Free plan for staging; production compute requires a separate explicit infrastructure decision');
 }
 if (empireBackend.autoDeployTrigger !== 'off') fail('Render Backend auto-deploy must remain off until production migration is manually verified');
 if (empireBackend.preDeployCommand) fail('Do not run migrations with the elevated migrator credential in the long-running Render service environment');
@@ -179,7 +179,9 @@ if ((renderBlueprint.databases || []).length) fail('Neon is the selected databas
 const renderEnvVars = new Map((empireBackend.envVars || []).map((entry) => [entry.key, entry]));
 if (renderEnvVars.get('DATABASE_URL')?.sync !== false) fail('Render DATABASE_URL must be a manually supplied secret (sync: false)');
 if (renderEnvVars.has('NEON_MIGRATION_DATABASE_URL')) fail('The elevated Neon migrator URL must never be available to the Render runtime process');
-if (renderEnvVars.get('SPREE_HOST')?.sync !== false) fail('SPREE_HOST must remain a manually supplied deployment value');
+if (renderEnvVars.has('SPREE_HOST') && renderEnvVars.get('SPREE_HOST')?.sync !== false) {
+  fail('SPREE_HOST must be a manually supplied deployment value when configured; otherwise Rails may use Render hostname fallback');
+}
 
 const productionMigrationDocument = YAML.parseDocument(read('.github/workflows/production-migrate.yml'), { uniqueKeys: true });
 if (productionMigrationDocument.errors.length) fail(`production-migrate.yml: ${productionMigrationDocument.errors.map((e) => e.message).join('; ')}`);
