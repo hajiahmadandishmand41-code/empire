@@ -2,16 +2,19 @@
   "name": "empire-storefront",
   "version": "0.1.0",
   "private": true,
-  "description": "Empire customer-facing Next.js storefront (TypeScript, Tailwind, RTL/LTR, Dari/Pashto/English)",
+  "description": "Empire customer-facing Next.js storefront (TypeScript, Tailwind, RTL/LTR, Dari/English)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "npm run lint && npx tsc --noEmit",
+    "test:preview": "playwright test --config playwright.preview.config.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/vazirmatn": "5.3.1",
     "@spree/sdk": "6.0.4",
     "next": "16.4.6",
     "react": "19.3.0",

@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/ui/breadcrumbs";
+import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import { JsonLd, buildMetadata } from "@/lib/seo";
 import { currentLocale } from "@/lib/locale-server";
 import { translator } from "@/lib/i18n";
 import { formatDate } from "@/lib/numbers";
-import { SITE } from "@/lib/site";
+import { SITE, formatPhone } from "@/lib/site";
 import { SpreeApiError, getPolicy, listPolicies, type Policy } from "@/lib/api";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const locale = await currentLocale();
   const t = translator(locale);
   try {
-    const policy = await getPolicy(slug);
+    const policy = await getPolicy(slug, locale);
     return buildMetadata({
       locale,
       title: policy.name,
@@ -34,7 +35,7 @@ export default async function PolicyPage({ params }: { params: Promise<{ slug: s
 
   let policy: Policy;
   try {
-    policy = await getPolicy(slug);
+    policy = await getPolicy(slug, locale);
   } catch (cause) {
     if (cause instanceof SpreeApiError && cause.status === 404) notFound();
     throw cause;
@@ -42,11 +43,12 @@ export default async function PolicyPage({ params }: { params: Promise<{ slug: s
 
   let siblings: Policy[] = [];
   try {
-    siblings = (await listPolicies()).data.filter((item) => item.slug !== policy.slug).slice(0, 8);
+    siblings = (await listPolicies(locale)).data.filter((item) => item.slug !== policy.slug).slice(0, 8);
   } catch {
     siblings = [];
   }
 
+  const { phone, email } = SITE.contact;
   const crumbs = [
     { label: t("home"), href: "/" },
     { label: t("policies_title"), href: "/policies" },
@@ -58,7 +60,7 @@ export default async function PolicyPage({ params }: { params: Promise<{ slug: s
       <JsonLd data={breadcrumbJsonLd(crumbs, SITE.url)} />
       <Breadcrumbs items={crumbs} className="mb-5" />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_16rem] lg:items-start">
+      <div className={siblings.length ? "grid gap-6 lg:grid-cols-[1fr_16rem] lg:items-start" : undefined}>
         <article>
           <Card>
             <header className="border-b border-line/60 px-5 py-5 sm:px-7">
@@ -84,20 +86,24 @@ export default async function PolicyPage({ params }: { params: Promise<{ slug: s
             </div>
           </Card>
 
-          <Card className="mt-4 p-5 sm:p-6">
-            <h2 className="text-sm font-bold text-ink">{t("policy_questions_title")}</h2>
-            <p className="mt-1.5 text-sm leading-7 text-ink-soft">{t("policy_questions_body")}</p>
-            <div className="mt-4 flex flex-wrap gap-3 text-sm">
-              <a href={`tel:${SITE.contact.phone}`} className="num inline-flex items-center gap-2 rounded-xl border border-navy-900/15 px-4 py-2.5 font-semibold text-ink transition-colors hover:bg-navy-900/5">
-                <Icon name="phone" className="h-4 w-4 text-jade-700" />
-                {SITE.contact.phone}
-              </a>
-              <a href={`mailto:${SITE.contact.email}`} className="inline-flex items-center gap-2 rounded-xl border border-navy-900/15 px-4 py-2.5 font-semibold text-ink transition-colors hover:bg-navy-900/5">
-                <Icon name="mail" className="h-4 w-4 text-jade-700" />
-                {SITE.contact.email}
-              </a>
-            </div>
-          </Card>
+          {phone || email ? (
+            <Card className="mt-4 p-5 sm:p-6">
+              <h2 className="text-sm font-bold text-ink">{t("policy_questions_title")}</h2>
+              <p className="mt-1.5 text-sm leading-7 text-ink-soft">{t("policy_questions_body")}</p>
+              <div dir="ltr" className="mt-4 flex flex-wrap gap-3 text-sm rtl:justify-end">
+                {phone ? (
+                  <a href={`tel:${phone}`} className="num inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2.5 font-semibold text-ink hover:bg-jade-50">
+                    <Icon name="phone" className="size-4 text-jade-700" />{formatPhone(locale, phone)}
+                  </a>
+                ) : null}
+                {email ? (
+                  <a href={`mailto:${email}`} className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2.5 font-semibold text-ink hover:bg-jade-50">
+                    <Icon name="mail" className="size-4 text-jade-700" />{email}
+                  </a>
+                ) : null}
+              </div>
+            </Card>
+          ) : <ButtonLink href="/products" className="mt-5" iconEnd={<Icon name="arrowEnd" />}>{t("continue_shopping")}</ButtonLink>}
         </article>
 
         {siblings.length ? (

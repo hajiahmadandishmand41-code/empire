@@ -20,6 +20,8 @@ Backend (Rails 8.1 + Spree 6.0.4, server/)  ──  PostgreSQL 18
 
 The storefront never calls `localhost` from the browser. `storefront/next.config.ts` rewrites `/api/*`, `/rails/*`, `/dashboard*`, `/sellers*` to `API_INTERNAL_URL` (server-side only). In Docker Compose that is `http://web:3000`.
 
+For UI development only, `storefront/src/lib/store-mode.ts` selects a local catalogue when `next dev` runs **without** a Store publishable key. There is no error-triggered fallback. A configured Store and production builds always use the API paths below. Sample baskets and favourites are isolated from live keys; checkout is read-only in preview.
+
 ## Components
 
 | Component | Responsibility | Technology |
@@ -35,8 +37,8 @@ The storefront never calls `localhost` from the browser. `storefront/next.config
 
 ## Data flow (real Spree 6.0.4 endpoints)
 
-1. Browse: `GET /api/v3/store/products`, `GET /api/v3/store/products/:id?expand=variants,seller`.
-2. Cart: `POST /api/v3/store/carts`, then `POST /api/v3/store/carts/:id/items` (variant_id, quantity). Guest carts use `X-Spree-Token`; authenticated carts use customer JWT (`aud: store_api`).
+1. Browse: `GET /api/v3/store/products`, `GET /api/v3/store/products/filters`, `GET /api/v3/store/products/:id` with variant, seller/policy, media, category and option expansions. Curated shelves and pages use `GET /api/v3/store/collections/:id/products` with no sort override, keeping Spree’s manual or automatic collection order.
+2. Cart: `POST /api/v3/store/carts`, then `POST /api/v3/store/carts/:id/items` (variant_id, quantity). Discount codes use `POST …/discount_codes` and `DELETE …/discount_codes/:code`. Guest carts use `X-Spree-Token`; authenticated carts use customer JWT (`aud: store_api`).
 3. Checkout: `PATCH /api/v3/store/carts/:id` (addresses), `PATCH …/fulfillments/:id` (`selected_delivery_rate_id`), `POST …/payments` (`payment_method_id`), `POST …/complete`.
 4. Multi-vendor carts complete into a Spree **order group** (one order per seller); single-seller carts complete into one order. Commissions and seller transfers are native Spree marketplace features, not Empire tables.
 5. Seller sees only their orders/products/balances via Seller API (`X-Spree-Seller-Id`). Earnings accrue on fulfilment (`SellerTransfers::Create`); commission is recorded at placement (`Commissions::CommissionOrder`).

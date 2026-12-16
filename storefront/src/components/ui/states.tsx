@@ -11,11 +11,11 @@ export function EmptyState({
   secondaryHref?: string; secondaryLabel?: string; className?: string;
 }) {
   return (
-    <div className={cx("flex flex-col items-center rounded-2xl border border-dashed border-line bg-white px-6 py-12 text-center", className)}>
-      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-paper-deep text-ink-soft">
+    <div className={cx("flex flex-col items-center rounded-2xl border border-line bg-white px-5 py-12 text-center sm:py-16", className)}>
+      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-jade-50 text-jade-700">
         <Icon name={icon} className="h-7 w-7" />
       </span>
-      <h3 className="text-base font-bold text-ink">{title}</h3>
+      <h2 className="text-lg font-extrabold text-ink">{title}</h2>
       {message ? <p className="mt-1.5 max-w-md text-sm leading-6 text-ink-soft">{message}</p> : null}
       {actionHref && actionLabel ? (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

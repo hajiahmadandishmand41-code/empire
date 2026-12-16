@@ -8,11 +8,8 @@ import { ErrorState } from "@/components/ui/states";
 export function ErrorNotice({ message, onRetry, className }: { message: string | null; onRetry?: () => void; className?: string }) {
   const { t } = useLocale();
   if (!message) return null;
-  const title = message === "configuration_error"
-    ? t("configuration_error")
-    : message === "backend_error"
-      ? t("backend_error")
-      : message;
+  const title = message === "configuration_error" || message === "backend_error" || message === "action_error"
+    ? t(message) : message;
   return <ErrorState title={title} onRetry={onRetry} retryLabel={t("retry")} className={className} testId="api-error" />;
 }
 

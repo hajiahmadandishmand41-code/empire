@@ -1,6 +1,20 @@
 import type { MetadataRoute } from "next";
-import { listCategories, listCollections, listPolicies, listProducts, listSellers } from "@/lib/api";
+import { listCategories, listCollections, listPolicies, listProducts, listSellers, productImage, uniqueProducts, type Product } from "@/lib/api";
+import { storePreview } from "@/lib/store-mode";
 import { absoluteUrl } from "@/lib/seo";
+
+/** The Store caps a page at 100. Bound the crawl to five pages, retaining
+ * the URLs already found if a later page fails. */
+async function latestProducts(): Promise<Product[]> {
+  const records: Product[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const result = await listProducts({ limit: 100, sort: "-available_on", page }).catch(() => null);
+    if (!result?.data.length) break;
+    records.push(...result.data);
+    if (page >= result.meta.pages) break;
+  }
+  return uniqueProducts(records);
+}
 
 /** Sitemap built from the live catalog.
  *
@@ -9,6 +23,7 @@ import { absoluteUrl } from "@/lib/seo";
  * previously discovered URLs instead of seeing the whole site fail.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (storePreview) return [];
   const now = new Date();
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
@@ -23,12 +38,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const [categories, collections, policies, products, sellers] = await Promise.all([
-    listCategories(200).then((page) => page.data).catch(() => []),
-    listCollections(200).then((page) => page.data).catch(() => []),
+    listCategories(100).then((page) => page.data).catch(() => []),
+    listCollections(100).then((page) => page.data).catch(() => []),
     listPolicies().then((page) => page.data).catch(() => []),
-    // 500 products keeps the sitemap meaningful without paging the whole
-    // catalog on every request; raise this when the catalog outgrows it.
-    listProducts({ limit: 500, sort: "-available_on" }).then((page) => page.data).catch(() => []),
+    latestProducts(),
     listSellers({ limit: 100 }).then((page) => page.data).catch(() => []),
   ]);
 
@@ -40,13 +53,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
-    ...products.map((product) => ({
-      url: absoluteUrl(`/products/${product.slug}`),
-      lastModified: product.available_on ? new Date(product.available_on) : now,
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-      images: product.thumbnail_url ? [{ url: absoluteUrl(product.thumbnail_url) }] : undefined,
-    })),
+    ...products.map((product) => {
+      const image = productImage(product, "hero");
+      return {
+        url: absoluteUrl(`/products/${product.slug}`),
+        lastModified: product.available_on ? new Date(product.available_on) : now,
+        changeFrequency: "weekly" as const,
+        priority: 0.8,
+        images: image ? [absoluteUrl(image)] : undefined,
+      };
+    }),
     ...collections.map((collection) => ({
       url: absoluteUrl(`/collections/${collection.permalink}`),
       lastModified: now,

@@ -20,7 +20,10 @@ const LocaleContext = createContext<{ locale: Locale; setLocale: (locale: Locale
 export function LocaleProvider({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   const router = useRouter();
   const setLocale = useCallback((next: Locale) => {
-    document.cookie = `empire_locale=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    // A secure embedded dev preview needs its own partitioned preference.
+    const embedded = process.env.NODE_ENV === "development" && window.top !== window && location.protocol === "https:";
+    const policy = embedded ? "SameSite=None; Secure; Partitioned" : "SameSite=Lax";
+    document.cookie = `empire_locale=${next}; Path=/; Max-Age=31536000; ${policy}`;
     router.refresh();
   }, [router]);
   const value = useMemo(() => ({

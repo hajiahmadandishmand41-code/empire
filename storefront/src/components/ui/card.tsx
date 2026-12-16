@@ -3,8 +3,7 @@ import { cx } from "@/lib/cx";
 
 /** The one surface every panel, card and list row sits on.
  *
- * Warm hairline, soft lift, generous radius: a card should read as a sheet of
- * paper on the paper background rather than as a boxed widget. `tone="quiet"`
+ * `tone="quiet"`
  * is for nested content (a card inside a card) where the lift would stack. */
 export function Card({
   className, children, id, tone = "default", as: Tag = "div", "data-testid": testId,
@@ -17,7 +16,7 @@ export function Card({
       id={id}
       data-testid={testId}
       className={cx(
-        "rounded-3xl border",
+        "rounded-2xl border",
         tone === "default" && "border-line/90 bg-white shadow-card",
         tone === "quiet" && "border-line/70 bg-white/70",
         tone === "warm" && "surface-warm border-line/80 shadow-raised",

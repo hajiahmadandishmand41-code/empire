@@ -1,22 +1,52 @@
 "use client";
 
-import { useId } from "react";
-import type { Address, Province } from "@/lib/api";
+import type { Address, Locality, Province } from "@/lib/api";
 import { useLocale } from "@/components/locale-provider";
+import { TextInput, Select } from "@/components/ui/field";
+import { latinDigits } from "@/lib/numbers";
 
 export const emptyAddress: Address = { first_name: "", last_name: "", address1: "", address2: "", city: "", postal_code: "", phone: "", country_code: "AF", state_name: "" };
-export function AddressFields({ value, onChange, provinces = [] }: { value: Address; onChange: (value: Address) => void; provinces?: Province[] }) {
+
+// A saved address can have been entered in the other storefront language.
+// Match that name without replacing the customer's saved text on page load.
+function matches(entry: Locality, name?: string | null) {
+  return !!name && [entry.name, entry.name_dari, entry.name_english].includes(name);
+}
+
+export function AddressFields({ value, onChange, provinces = [], scope = "shipping" }: {
+  value: Address; onChange: (value: Address) => void; provinces?: Province[]; scope?: "shipping" | "billing";
+}) {
   const { t } = useLocale();
-  const idPrefix = useId();
-  const id = (key: string) => `${idPrefix}-${key}`;
-  const set = (key: keyof Address, input: string) => onChange({ ...value, [key]: input });
-  const field = (key: keyof Address, label: string, required = true, type = "text") => <div className="block text-sm"><label htmlFor={id(key)}>{label}</label><input id={id(key)} type={type} required={required} value={String(value[key] || "")} onChange={(e) => set(key, e.target.value)} className="mt-1 w-full rounded-lg border border-line p-2.5" dir={key === "phone" || key === "postal_code" ? "ltr" : undefined} /></div>;
-  const province = provinces.find((item) => item.name === value.state_name);
-  const selectClass = "mt-1 w-full rounded-lg border border-line bg-white p-2.5";
-  return <div className="grid gap-4 sm:grid-cols-2">
-    {field("first_name", t("first_name"))}{field("last_name", t("last_name"))}{field("phone", t("phone_label"), true, "tel")}{field("country_code", t("country"))}
-    {value.country_code === "AF" && provinces.length > 0 ? <div className="block text-sm"><label htmlFor={id("province")}>{t("province")}</label><select id={id("province")} required value={value.state_name || ""} onChange={(e) => onChange({ ...value, state_name: e.target.value, address2: "" })} className={selectClass}><option value="">{t("province")}</option>{provinces.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select></div> : field("state_name", t("province"), false)}
-    {province ? <div className="block text-sm"><label htmlFor={id("district")}>{t("district")}</label><select id={id("district")} value={value.address2 || ""} onChange={(e) => set("address2", e.target.value)} className={selectClass}><option value="">{t("district")}</option>{province.districts.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select></div> : field("address2", t("district"), false)}
-    {field("city", t("city"))}{field("postal_code", t("postal_code"), false)}<div className="sm:col-span-2">{field("address1", t("address_line"))}</div>
-  </div>;
+  const set = (key: keyof Address, text: string) => onChange({ ...value, [key]: text });
+  const province = value.country_code === "AF" ? provinces.find((entry) => matches(entry, value.state_name)) : undefined;
+  const district = province?.districts.find((entry) => matches(entry, value.address2));
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <TextInput label={t("first_name")} autoComplete={`${scope} given-name`} value={value.first_name || ""} required onChange={(e) => set("first_name", e.target.value)} />
+      <TextInput label={t("last_name")} autoComplete={`${scope} family-name`} value={value.last_name || ""} required onChange={(e) => set("last_name", e.target.value)} />
+      <TextInput label={t("phone_label")} autoComplete={`${scope} tel`} value={value.phone || ""} required dir="ltr" type="tel" onChange={(e) => set("phone", latinDigits(e.target.value))} />
+      <TextInput label={t("country")} autoComplete={`${scope} country`} value={value.country_code || ""} required dir="ltr" maxLength={2} onChange={(e) => set("country_code", e.target.value.toUpperCase())} />
+      {value.country_code === "AF" && provinces.length ? (
+        <Select label={t("province")} value={province?.name || value.state_name || ""} required autoComplete={`${scope} address-level1`}
+          onChange={(e) => onChange({ ...value, state_name: e.target.value, address2: "" })}>
+          <option value="">{t("province")}</option>
+          {!province && value.state_name ? <option value={value.state_name}>{value.state_name}</option> : null}
+          {provinces.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+        </Select>
+      ) : <TextInput label={t("province")} value={value.state_name || ""} onChange={(e) => set("state_name", e.target.value)} />}
+      {province?.districts.length ? (
+        <Select label={t("district")} value={district?.name || value.address2 || ""} onChange={(e) => set("address2", e.target.value)}>
+          <option value="">{t("district")}</option>
+          {!district && value.address2 ? <option value={value.address2}>{value.address2}</option> : null}
+          {province.districts.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+        </Select>
+      ) : <TextInput label={t("district")} value={value.address2 || ""} onChange={(e) => set("address2", e.target.value)} />}
+      <TextInput label={t("city")} value={value.city || ""} required autoComplete={`${scope} address-level2`} onChange={(e) => set("city", e.target.value)} />
+      <TextInput label={t("postal_code")} dir="ltr" value={value.postal_code || ""} autoComplete={`${scope} postal-code`} onChange={(e) => set("postal_code", latinDigits(e.target.value))} />
+      <div className="sm:col-span-2">
+        <TextInput label={t("address_line")} value={value.address1 || ""} required autoComplete={`${scope} address-line1`} onChange={(e) => set("address1", e.target.value)} />
+      </div>
+    </div>
+  );
 }

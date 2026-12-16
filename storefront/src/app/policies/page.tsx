@@ -23,7 +23,7 @@ export default async function PoliciesPage() {
   let policies: Policy[] = [];
   let failed = false;
   try {
-    policies = (await listPolicies()).data;
+    policies = (await listPolicies(locale)).data;
   } catch {
     failed = true;
   }

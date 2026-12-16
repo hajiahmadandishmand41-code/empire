@@ -17,7 +17,7 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
               ) : (
                 <span className="truncate font-medium text-ink" aria-current={last ? "page" : undefined}>{item.label}</span>
               )}
-              {!last ? <Icon name="chevronEnd" className="h-3.5 w-3.5 shrink-0 text-ink-soft/50" /> : null}
+              {!last ? <Icon name="chevronEnd" className="h-3.5 w-3.5 shrink-0 text-ink-soft/70" /> : null}
             </li>
           );
         })}

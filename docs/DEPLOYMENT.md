@@ -94,6 +94,8 @@ npm run build      # standalone output
 
 - Set `API_INTERNAL_URL` to the Backend's internal URL (server-side rewrite target; never exposed to the browser). Next.js bakes rewrite destinations at build time: pass it as a Docker build arg as well as runtime environment (`storefront/Dockerfile` defaults to `http://web:3000` for Compose).
 - Set `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY` to the Store API publishable key (public, not a secret).
+- Set `NEXT_PUBLIC_SITE_URL` before building so canonical, social and sitemap links use the public origin. If media comes from an external CDN, configure its bare HTTPS hostname in `STOREFRONT_IMAGE_HOSTS` at build time.
+- Publish campaign/offer collections and configure public support contacts as described in the [storefront guide](../storefront/README.md). Missing contacts are omitted. A production build never serves the keyless development catalogue.
 - Browser requests stay relative (`/api/*`); `next.config.ts` rewrites them to the Backend. Do not point browser code at `localhost`.
 - Alternatively build `storefront/Dockerfile` and run the standalone server on port 3001.
 - `STOREFRONT_FRAME_ANCESTORS` overrides the CSP `frame-ancestors` value (default `'self'`). Set it only when a first-party portal embeds the store.

@@ -1,18 +1,18 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { ProductDetail } from "./ProductDetail";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/ui/breadcrumbs";
 import { Card, DataRow } from "@/components/ui/card";
 import { Tabs } from "@/components/ui/tabs";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { ProductRail } from "@/components/product/product-grid";
-import { EmptyState } from "@/components/ui/states";
+import { ProductSection } from "@/components/home/product-section";
 import { Icon } from "@/components/ui/icons";
 import { JsonLd, absoluteUrl, buildMetadata } from "@/lib/seo";
 import { currentLocale } from "@/lib/locale-server";
-import { translator } from "@/lib/i18n";
+import { translator, type Locale } from "@/lib/i18n";
+import { formatDate } from "@/lib/numbers";
 import { SITE } from "@/lib/site";
-import { SpreeApiError, getProduct, listProducts, productImage, uniqueProducts, type CustomField, type Product } from "@/lib/api";
+import { SpreeApiError, buyBoxVariant, getProduct, listProducts, productImage, uniqueProducts, type CustomField, type Product } from "@/lib/api";
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -21,7 +21,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   let product: Product;
   try {
-    product = await getProduct(slug);
+    product = await getProduct(slug, undefined, locale);
   } catch (cause) {
     // A missing product is a real 404; any other failure is a server error and
     // must not be reported to the shopper as "this product does not exist".
@@ -37,30 +37,20 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     { label: product.name },
   ];
 
-  // Related products come from the same category, excluding this one. A failure
-  // here removes the rail rather than the page.
-  let related: Product[] = [];
-  if (category) {
-    try {
-      const result = await listProducts({ category: category.id, limit: 13, expand: "variants,seller" });
-      related = uniqueProducts(result.data).filter((item) => item.id !== product.id).slice(0, 12);
-    } catch { related = []; }
-  }
-
-  const specs = buildSpecs(product, t);
+  const specs = buildSpecs(product, t, locale);
   const description = product.description?.trim();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className="shop-shell pt-5 sm:pt-7">
       <JsonLd data={breadcrumbJsonLd(crumbs, SITE.url)} />
       <JsonLd data={productJsonLd(product)} />
 
-      <Breadcrumbs items={crumbs} className="mb-5" />
+      <Breadcrumbs items={crumbs} className="mb-4 max-sm:[&_li:last-child]:hidden max-sm:[&_li:nth-last-child(2)>svg]:hidden sm:mb-5" />
 
-      <ProductDetail product={product} apiError={null} />
+      <ProductDetail key={product.id} product={product} />
 
       {/* ------------------------------------------------- description / specs */}
-      <div className="mt-12">
+      <div className="mt-8 mb-10 rounded-2xl border border-line p-4 sm:mt-12 sm:p-6">
         <Tabs
           items={[
             {
@@ -71,7 +61,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                  * comes from a marketplace vendor, so rendering it would be a
                  * stored-XSS path into every shopper's browser. The plain-text
                  * field carries the same information safely. */
-                <p className="whitespace-pre-line text-sm leading-8 text-gray-700">{description}</p>
+                <p className="whitespace-pre-line text-sm leading-8 text-ink-soft">{description}</p>
               ) : (
                 <p className="text-sm text-ink-soft">{t("spec_no_data")}</p>
               ),
@@ -81,9 +71,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               label: t("specifications"),
               content: specs.length ? (
                 <Card>
-                  <div className="space-y-0 p-4">
+                  <dl className="space-y-0 p-4">
                     {specs.map((row) => <DataRow key={row.label} label={row.label} value={row.value} dir={row.dir} />)}
-                  </div>
+                  </dl>
                 </Card>
               ) : (
                 <p className="text-sm text-ink-soft">{t("spec_no_data")}</p>
@@ -93,7 +83,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               id: "shipping",
               label: t("shipping_tab"),
               content: (
-                <div className="space-y-3 text-sm leading-7 text-gray-700">
+                <div className="space-y-3 text-sm leading-7 text-ink-soft">
                   <p className="flex items-start gap-2.5">
                     <Icon name="truck" className="mt-1 h-4 w-4 shrink-0 text-jade-700" />
                     {t("hero_trust_delivery")}
@@ -126,38 +116,50 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       ) : null}
 
       {/* ------------------------------------------------------------ related */}
-      <section aria-labelledby="pdp-related" className="mt-12">
-        <SectionHeading
-          id="pdp-related"
-          title={t("related_products")}
-          href={category ? `/products?category=${encodeURIComponent(category.id)}` : "/products"}
-          linkLabel={t("view_all")}
-          icon={<Icon name="spark" className="h-5 w-5" />}
-        />
-        {related.length ? (
-          <ProductRail products={related} />
-        ) : (
-          <>
-            <EmptyState icon="package" title={t("related_products_empty")} actionHref="/products" actionLabel={t("catalog_title")} />
-            <p className="mt-4 text-center text-sm">
-              <Link href="/rfq" className="font-semibold text-jade-700 underline-offset-4 hover:underline">{t("rfq_banner_cta")}</Link>
-            </p>
-          </>
-        )}
-      </section>
+      <Suspense fallback={null}>
+        <RelatedProducts product={product} locale={locale} />
+      </Suspense>
     </div>
+  );
+}
+
+/** A secondary request should not delay the gallery and purchase controls. */
+async function RelatedProducts({ product, locale }: { product: Product; locale: Locale }) {
+  const category = product.categories?.[0];
+  // Related products come from the same category, excluding this one. A failure
+  // here removes the rail rather than the page.
+  let related: Product[] = [];
+  if (category) {
+    try {
+      const result = await listProducts({ category: category.id, limit: 13, expand: "variants,seller" }, { locale });
+      related = uniqueProducts(result.data).filter((item) => item.id !== product.id).slice(0, 12);
+    } catch { related = []; }
+  }
+
+  const sellerId = product.seller_id || product.seller?.id;
+  const fromSeller = !related.length && Boolean(sellerId);
+  if (fromSeller) {
+    const result = await listProducts({ seller: sellerId, limit: 9, expand: "variants,seller" }, { locale }).catch(() => null);
+    related = uniqueProducts(result?.data ?? []).filter((item) => item.id !== product.id);
+  }
+
+  if (!related.length) return null;
+  return (
+    <ProductSection id="pdp-related" icon={fromSeller ? "store" : "sparkles"} products={related}
+      titleKey={fromSeller ? "vendor_products_title" : "related_products"}
+      href={fromSeller ? `/products?seller=${encodeURIComponent(sellerId ?? "")}` : `/products?category=${encodeURIComponent(category?.id ?? "")}`} />
   );
 }
 
 /** Specifications from data the API actually returns: published custom fields
  * first, then the variant's own attributes. Nothing is inferred. */
-function buildSpecs(product: Product, t: ReturnType<typeof translator>): { label: string; value: string; dir?: "ltr" | "rtl" }[] {
+function buildSpecs(product: Product, t: ReturnType<typeof translator>, locale: Locale): { label: string; value: string; dir?: "ltr" | "rtl" }[] {
   const rows: { label: string; value: string; dir?: "ltr" | "rtl" }[] = [];
   for (const field of product.custom_fields ?? []) rows.push(...customFieldRow(field));
-  const variant = product.variants?.find((item) => item.id === (product.buy_box_variant_id || product.default_variant_id)) ?? product.default_variant ?? product.variants?.[0];
-  if (variant?.sku) rows.push({ label: "SKU", value: variant.sku, dir: "ltr" });
-  if (variant?.purchase_unit) rows.push({ label: t("unit"), value: variant.purchase_unit });
-  if (product.available_on) rows.push({ label: t("sort_newest"), value: product.available_on.slice(0, 10), dir: "ltr" });
+  const variant = buyBoxVariant(product);
+  if (variant?.sku && (product.variant_count ?? product.variants?.length ?? 1) === 1) rows.push({ label: t("product_code"), value: variant.sku, dir: "ltr" });
+  if (variant?.purchase_unit) rows.push({ label: t("unit"), value: variant.purchase_unit === "unit" ? t("unit") : variant.purchase_unit === "carton" ? t("per_carton") : variant.purchase_unit });
+  if (product.available_on) rows.push({ label: t("listed_on"), value: formatDate(product.available_on, locale) });
   return rows;
 }
 
@@ -184,7 +186,7 @@ function customFieldRow(field: CustomField): { label: string; value: string; dir
  * visible page renders, so the structured data cannot drift from what a
  * shopper actually sees. */
 function productJsonLd(product: Product) {
-  const variant = product.variants?.find((item) => item.id === (product.buy_box_variant_id || product.default_variant_id)) ?? product.default_variant;
+  const variant = buyBoxVariant(product);
   const price = variant?.price ?? product.price;
   const image = productImage(product, "hero");
   return {
@@ -201,7 +203,7 @@ function productJsonLd(product: Product) {
       "@type": "Offer",
       price: price.amount,
       priceCurrency: price.currency,
-      availability: product.in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      availability: (variant?.in_stock ?? product.in_stock) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       url: absoluteUrl(`/products/${product.slug}`),
     } : undefined,
   };
@@ -212,7 +214,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const locale = await currentLocale();
   const t = translator(locale);
   try {
-    const product = await getProduct(slug, "media,seller");
+    const product = await getProduct(slug, undefined, locale);
     const image = productImage(product, "hero");
     return buildMetadata({
       locale,

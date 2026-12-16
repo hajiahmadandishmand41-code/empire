@@ -2,6 +2,8 @@
  * Admin and seller JWTs are kept separate. Refresh uses the HttpOnly cookie
  * set by the matching Spree auth controller through the same-origin proxy.
  */
+import { storePreview } from "./store-mode";
+
 export type StaffAudience = "admin" | "seller";
 export interface StaffSeller { id: string; name: string; status: string }
 export interface StaffLogin { token: string; user: { id: string; email: string }; sellers?: StaffSeller[] }
@@ -33,6 +35,7 @@ export function selectSeller(id: string) { sessionStorage.setItem(SELLER_KEY, id
 export function staffSignedIn(audience: StaffAudience) { return Boolean(tokens[audience]); }
 export function clearStaff(audience: StaffAudience) { tokens[audience] = null; if (audience === "seller") sessionStorage.removeItem(SELLER_KEY); }
 async function raw<T>(audience: StaffAudience, path: string, options: { method?: string; body?: unknown; noAuth?: boolean; noRetry?: boolean } = {}): Promise<T> {
+  if (storePreview) throw new Error("configuration_error");
   const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json" };
   if (!options.noAuth && tokens[audience]) headers.Authorization = `Bearer ${tokens[audience]}`;
   if (audience === "seller" && selectedSeller()) headers["X-Spree-Seller-Id"] = selectedSeller()!;

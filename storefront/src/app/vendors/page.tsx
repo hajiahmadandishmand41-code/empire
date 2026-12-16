@@ -1,6 +1,6 @@
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/ui/breadcrumbs";
 import { EmptyState } from "@/components/ui/states";
-import { Pagination } from "@/components/ui/pagination";
+import { Pagination, pageNumber } from "@/components/ui/pagination";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { SellerCard } from "@/components/vendor/seller-card";
@@ -48,14 +48,14 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
   const locale = await currentLocale();
   const t = translator(locale);
   const search = one(params, "q");
-  const page = Math.max(1, Number(one(params, "page") ?? "1") || 1);
+  const page = pageNumber(params.page);
 
   let sellers: Seller[] = [];
   let total = 0;
   let pages = 1;
   let failed = false;
   try {
-    const result = await listSellers({ page, limit: PAGE_SIZE, search });
+    const result = await listSellers({ page, limit: PAGE_SIZE, search }, locale);
     sellers = result.data;
     total = result.meta.count;
     pages = result.meta.pages;
@@ -66,13 +66,13 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
   const crumbs = [{ label: t("home"), href: "/" }, { label: t("vendors_title") }];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className="shop-shell pt-5 sm:pt-7">
       <JsonLd data={breadcrumbJsonLd(crumbs, SITE.url)} />
       <Breadcrumbs items={crumbs} className="mb-4" />
 
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{t("vendors_title")}</h1>
+          <h1 className="shop-title">{t("vendors_title")}</h1>
           <p className="mt-1.5 text-sm text-ink-soft">
             {failed ? t("backend_error") : t("vendors_subtitle")}
           </p>
@@ -80,8 +80,8 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
 
         {/* GET form: seller search works without JavaScript and each query has a
             real, shareable URL. */}
-        <form method="get" action="/vendors" className="flex w-full gap-2 sm:w-auto">
-          <div className="relative flex-1 sm:w-72">
+        <form method="get" action="/vendors" className="flex w-full gap-2 lg:w-auto">
+          <div className="relative min-w-0 flex-1 lg:w-72">
             <Icon name="search" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft/70" />
             <label htmlFor="vendor-search" className="sr-only">{t("vendor_search_placeholder")}</label>
             <input
@@ -90,7 +90,7 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
               type="search"
               defaultValue={search ?? ""}
               placeholder={t("vendor_search_placeholder")}
-              className="h-11 w-full rounded-xl border border-line bg-white ps-9 pe-3 text-sm outline-none focus-visible:border-jade-500"
+              className="shop-field ps-9"
             />
           </div>
           <Button type="submit" variant="outline">{t("search_submit")}</Button>
@@ -98,7 +98,7 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
       </header>
 
       {!failed && total > 0 ? (
-        <p className="num mb-4 text-sm text-ink-soft">{t("vendors_count", { count: formatCount(total, locale) })}</p>
+        <p className="mb-4 text-sm text-ink-soft">{t("vendors_count", { count: formatCount(total, locale) })}</p>
       ) : null}
 
       {failed ? (
@@ -116,14 +116,14 @@ export default async function VendorsPage({ searchParams }: { searchParams: Prom
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {sellers.map((seller) => <SellerCard key={seller.id} seller={seller} locale={locale} />)}
+            {sellers.map((seller, index) => <SellerCard eager={index < 4} key={seller.id} seller={seller} locale={locale} />)}
           </div>
           <Pagination
             page={page}
             totalPages={pages}
             locale={locale}
             base="/vendors"
-            searchParams={{ q: search, page: one(params, "page") }}
+            searchParams={{ q: search }}
             prevLabel={t("pagination_prev")}
             nextLabel={t("pagination_next")}
           />

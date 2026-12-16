@@ -28,7 +28,7 @@ export function formatDate(value: string | null | undefined, locale: Locale, wit
   let format = dateFormats.get(key);
   if (!format) {
     format = new Intl.DateTimeFormat(locale === "fa-AF" ? "fa-AF-u-ca-persian" : "en-GB", {
-      year: "numeric", month: "short", day: "numeric",
+      year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Kabul",
       ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
     });
     dateFormats.set(key, format);
@@ -58,4 +58,22 @@ export function isNew(availableOn: string | null | undefined, days = 30): boolea
  * backend issued them; only counts and prices are localised). */
 export function percent(value: number, locale: Locale): string {
   return `${formatCount(Math.round(value), locale)}${locale === "fa-AF" ? "٪" : "%"}`;
+}
+
+/** Rounded percentage for labels only. Align Spree's decimal strings exactly;
+ * this does not calculate a sale price or change the amount used for checkout. */
+export function discountPercent(amount?: string | null, compare?: string | null): number | null {
+  if (!amount || !compare || !/^\d+(\.\d+)?$/.test(amount) || !/^\d+(\.\d+)?$/.test(compare)) return null;
+  const [value, fraction = ""] = amount.split(".");
+  const [original, originalFraction = ""] = compare.split(".");
+  const places = Math.max(fraction.length, originalFraction.length);
+  const now = BigInt(value + fraction.padEnd(places, "0"));
+  const was = BigInt(original + originalFraction.padEnd(places, "0"));
+  if (was <= now) return null;
+  return Number(((was - now) * BigInt(100) + was / BigInt(2)) / was);
+}
+
+/** Accept the digits produced by both Persian and Arabic keyboards in numeric inputs. */
+export function latinDigits(value: string): string {
+  return value.replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) & 15));
 }

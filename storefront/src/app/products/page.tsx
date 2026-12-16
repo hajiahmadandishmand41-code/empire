@@ -2,13 +2,13 @@ import { FilterPanel } from "@/components/catalog/filter-panel";
 import { ProductGrid } from "@/components/product/product-grid";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/ui/breadcrumbs";
 import { EmptyState } from "@/components/ui/states";
-import { Pagination } from "@/components/ui/pagination";
+import { Pagination, pageNumber } from "@/components/ui/pagination";
 import { JsonLd, absoluteUrl, buildMetadata } from "@/lib/seo";
 import { currentLocale } from "@/lib/locale-server";
-import { formatCount } from "@/lib/numbers";
+import { formatCount, latinDigits } from "@/lib/numbers";
 import { SITE } from "@/lib/site";
 import { translator } from "@/lib/i18n";
-import { getCategory, listProductFilters, listProducts, uniqueProducts, type ProductSort } from "@/lib/api";
+import { getCategory, getSeller, listProductFilters, listProducts, uniqueProducts, type ProductSort } from "@/lib/api";
 
 const PAGE_SIZE = 24;
 const SORTS: ProductSort[] = ["price", "-price", "best_selling", "name", "-name", "-available_on", "available_on"];
@@ -39,7 +39,7 @@ function canonicalFor(params: Query): string {
   if (category) query.set("category", category);
   const seller = one(params, "seller");
   if (seller) query.set("seller", seller);
-  const page = Number(one(params, "page") ?? "1");
+  const page = pageNumber(params.page);
   if (page > 1) query.set("page", String(page));
   const suffix = query.size ? `?${query.toString()}` : "";
   return absoluteUrl(`/products${suffix}`);
@@ -56,7 +56,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   let description = t("meta_products_description");
   if (categoryId) {
     try {
-      const category = await getCategory(categoryId);
+      const category = await getCategory(categoryId, locale);
       title = category.meta_title || category.name;
       description = category.meta_description || `${t("meta_category_title")}: ${category.name}`;
     } catch { /* fall back to the generic catalog metadata */ }
@@ -83,40 +83,27 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const sellerId = one(params, "seller");
   const requestedSort = one(params, "sort") as ProductSort | undefined;
   const sort = requestedSort && SORTS.includes(requestedSort) ? requestedSort : undefined;
-  const page = Math.max(1, Number(one(params, "page") ?? "1") || 1);
-  const min = one(params, "min");
-  const max = one(params, "max");
+  const page = pageNumber(params.page);
+  const min = latinDigits(one(params, "min") ?? "") || undefined;
+  const max = latinDigits(one(params, "max") ?? "") || undefined;
   const inStock = one(params, "stock") === "1";
   const optionValues = many(params, "ov");
 
-  let products: Awaited<ReturnType<typeof listProducts>>["data"] = [];
-  let total = 0;
-  let pages = 1;
-  let failed = false;
-  try {
-    const result = await listProducts({
+  // A missing facet or breadcrumb should never take the product grid down.
+  const [result, filters, category, seller] = await Promise.all([
+    listProducts({
       page, limit: PAGE_SIZE, search, sort, category: categoryId, seller: sellerId,
-      priceGte: min, priceLte: max, inStock, optionValues,
-      expand: "variants,seller",
-    });
-    products = uniqueProducts(result.data);
-    total = result.meta.count;
-    pages = result.meta.pages;
-  } catch {
-    failed = true;
-  }
-
-  let filters: Awaited<ReturnType<typeof listProductFilters>> | null = null;
-  try {
-    filters = await listProductFilters({ category: categoryId, search });
-  } catch {
-    filters = null;
-  }
-
-  let categoryName: string | undefined;
-  if (categoryId) {
-    try { categoryName = (await getCategory(categoryId)).name; } catch { categoryName = undefined; }
-  }
+      priceGte: min, priceLte: max, inStock, optionValues, expand: "variants,seller",
+    }, { locale }).catch(() => null),
+    listProductFilters({ category: categoryId, seller: sellerId, search }, locale).catch(() => null),
+    categoryId ? getCategory(categoryId, locale).catch(() => null) : null,
+    sellerId ? getSeller(sellerId, locale).catch(() => null) : null,
+  ]);
+  const categoryName = category?.name;
+  const products = uniqueProducts(result?.data ?? []);
+  const total = result?.meta.count ?? 0;
+  const pages = result?.meta.pages ?? 1;
+  const failed = !result;
 
   const crumbs = [
     { label: t("home"), href: "/" },
@@ -126,24 +113,21 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
   const heading = search
     ? `${t("search_submit")}: ${search}`
-    : categoryName ?? (sellerId ? t("vendor_products_title") : t("catalog_title"));
+    : categoryName ?? seller?.name ?? (sellerId ? t("vendor_products_title") :
+      sort === "best_selling" ? t("bestsellers_title") : sort === "-available_on" ? t("new_arrivals_title") : t("catalog_title"));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className="shop-shell pt-5 sm:pt-7">
       <JsonLd data={breadcrumbJsonLd(crumbs, SITE.url)} />
-      <Breadcrumbs items={crumbs} className="mb-4" />
+      <Breadcrumbs items={crumbs} className="mb-5" />
 
-      <header className="mb-6">
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{heading}</h1>
-        <p className="mt-1.5 text-sm text-ink-soft">
-          {failed ? t("backend_error") : t("results_count", { count: formatCount(total, locale) })}
-        </p>
-      </header>
-
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <FilterPanel filters={filters} resultCount={total} base="/products" params={params} />
-
-        <div className="min-w-0 flex-1">
+      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)] xl:gap-6">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 lg:col-start-1 lg:col-end-3 lg:row-start-1 lg:me-80">
+          <h1 className="shop-title min-w-0">{heading}</h1>
+          {result ? <p className="text-sm text-ink-soft" role="status">{t("results_count", { count: formatCount(total, locale) })}</p> : null}
+        </div>
+        <FilterPanel key={JSON.stringify(params)} filters={filters} params={params} categoryName={categoryName} sellerName={seller?.name} />
+        <div className="min-w-0 lg:col-start-2">
           {failed ? (
             <EmptyState icon="alert" title={t("error_title")} message={t("error_body")} actionHref="/products" actionLabel={t("error_action")} />
           ) : products.length === 0 ? (
@@ -158,13 +142,13 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             />
           ) : (
             <>
-              <ProductGrid products={products} />
+              <ProductGrid products={products} eagerCount={8} />
               <Pagination
                 page={page}
                 totalPages={pages}
                 locale={locale}
                 base="/products"
-                searchParams={Object.fromEntries(Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]))}
+                searchParams={params}
                 prevLabel={t("pagination_prev")}
                 nextLabel={t("pagination_next")}
               />

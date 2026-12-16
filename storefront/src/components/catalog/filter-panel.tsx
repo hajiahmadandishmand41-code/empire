@@ -1,211 +1,205 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
-import { formatCount } from "@/lib/numbers";
-import type { ProductFilters } from "@/lib/api";
-import { cx } from "@/lib/cx";
+import { Sheet } from "@/components/ui/sheet";
+import { formatCount, latinDigits } from "@/lib/numbers";
+import type { ProductFilters, ProductSort } from "@/lib/api";
+import type { MessageKey } from "@/lib/i18n";
 
-/** Sort ids the Store API documents, mapped to catalog keys. The API returns
- * sort_options with a null label, so the wording comes from the storefront's
- * own catalog instead of being invented per request. */
-const SORTS = [
-  { id: "best_selling", key: "sort_best_selling" },
-  { id: "-available_on", key: "sort_newest" },
-  { id: "price", key: "sort_price_asc" },
-  { id: "-price", key: "sort_price_desc" },
-  { id: "name", key: "sort_name_asc" },
-] as const;
+const sorts: Record<ProductSort, MessageKey> = {
+  best_selling: "sort_best_selling", "-available_on": "sort_newest", price: "sort_price_asc",
+  "-price": "sort_price_desc", name: "sort_name_asc", "-name": "sort_name_desc", available_on: "sort_oldest",
+};
 
-/** Catalog controls.
- *
- * One GET form drives everything, so filtering works with JavaScript disabled
- * and every refined view has a real, shareable, indexable URL. Changing a
- * discrete control pushes that URL through the router; the submit button stays
- * for no-JS and for the price range, which must not navigate per keystroke.
- *
- * The form is rendered exactly once. On small screens its container becomes a
- * fixed drawer through CSS rather than by rendering a second copy inside a
- * portal — a duplicate would repeat every field id and name in the document and
- * make label lookups ambiguous.
- */
-export function FilterPanel({
-  filters, resultCount, base, params,
-}: {
+type Props = {
   filters: ProductFilters | null;
-  resultCount: number;
-  base: string;
   params: Record<string, string | string[] | undefined>;
-}) {
+  categoryName?: string;
+  sellerName?: string;
+};
+
+function href(query: URLSearchParams) {
+  return query.size ? `/products?${query}` : "/products";
+}
+
+/** The URL is the applied state. Preserve a search, vendor and repeated option
+ * values across refinements. A new refinement always starts at page one. */
+export function FilterPanel({ filters, params, categoryName, sellerName }: Props) {
   const { locale, t } = useLocale();
   const router = useRouter();
-  const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
-
-  const one = (key: string) => {
+  const [rangeError, setRangeError] = useState(false);
+  const query = new URLSearchParams();
+  for (const key of ["q", "seller", "sort", "category", "min", "max", "stock", "ov"]) {
     const value = params[key];
-    return Array.isArray(value) ? value[0] ?? "" : value ?? "";
-  };
-  const many = (key: string) => {
-    const value = params[key];
-    return new Set(Array.isArray(value) ? value : value ? [value] : []);
-  };
-  const selectedOptions = many("ov");
-
-  function submit() {
-    const form = formRef.current;
-    if (!form) return;
-    const query = new URLSearchParams();
-    for (const [key, value] of new FormData(form).entries()) {
-      const text = String(value).trim();
-      if (text) query.append(key, text);
-    }
-    const suffix = query.size ? `?${query.toString()}` : "";
-    setOpen(false);
-    router.push(`${base}${suffix}`);
+    const values = Array.isArray(value) ? value : [value];
+    for (const item of values) if (item?.trim()) query.append(key, item.trim());
   }
 
-  // Drawer hygiene: Escape closes it and the page behind it stops scrolling.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
-    document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
-  }, [open]);
+  const groups = filters?.filters ?? [];
+  const categories = groups.find((group) => group.type === "category")?.options ?? [];
+  const price = groups.find((group) => group.type === "price_range");
+  const stock = groups.find((group) => group.type === "availability")?.options?.find((option) => option.id === "in_stock");
+  const options = groups.filter((group) => group.type === "option");
+  const available = options.flatMap((group) => group.options ?? []);
+  const selected = new Set(query.getAll("ov"));
+  const category = query.get("category");
+  const list = query.get("sort") ?? "";
+  const chips: { label: string; url: string }[] = [];
+  function chip(key: string, label: string, value?: string) {
+    if (!query.has(key)) return;
+    const next = new URLSearchParams(query);
+    next.delete(key, value);
+    chips.push({ label, url: href(next) });
+  }
+  chip("q", query.get("q") ?? "");
+  chip("seller", sellerName || t("filter_seller"));
+  chip("category", categoryName || categories.find((option) => option.id === category)?.name || t("filter_category"));
+  chip("stock", t("filter_in_stock_only"));
+  chip("min", `${t("filter_price_min")} ${query.get("min")}`);
+  chip("max", `${t("filter_price_max")} ${query.get("max")}`);
+  for (const value of selected) {
+    const option = available.find((item) => item.id === value);
+    chip("ov", option?.label || option?.name || t("select_variant"), value);
+  }
+  const clear = new URLSearchParams(query);
+  for (const key of ["category", "min", "max", "stock", "ov"]) clear.delete(key);
+  const hasRefinements = clear.size !== query.size;
 
-  const price = filters?.filters.find((group) => group.type === "price_range");
-  const availability = filters?.filters.find((group) => group.type === "availability");
-  const categories = filters?.filters.find((group) => group.type === "category");
-  const optionGroups = (filters?.filters ?? []).filter((group) => group.type === "option");
-  const inStockCount = availability?.options?.find((option) => option.id === "in_stock")?.count;
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next = new URLSearchParams();
+    for (const [key, value] of new FormData(event.currentTarget)) {
+      const text = String(value).trim();
+      if (text) next.append(key, key === "min" || key === "max" ? latinDigits(text) : text);
+    }
+    const min = next.get("min"), max = next.get("max");
+    if (min && max && /^\d+$/.test(min) && /^\d+$/.test(max) && BigInt(min) > BigInt(max)) { setRangeError(true); return; }
+    setRangeError(false);
+    setOpen(false);
+    router.push(href(next));
+  }
+
+  const row = "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-sm hover:bg-paper-deep has-checked:bg-jade-50 has-checked:font-bold has-checked:text-jade-800";
+  const legend = "mb-2 text-sm font-bold";
+  const checkbox = "size-4 shrink-0 accent-jade-700";
+  const autoApply = (event: React.ChangeEvent<HTMLInputElement>) => { if (!open) event.currentTarget.form?.requestSubmit(); };
+  const form = (
+    <form action="/products" method="get" onSubmit={submit} className="space-y-5">
+      {[...query].map(([key, value], i) => {
+        // The Store may omit a selected facet from the next response. It
+        // remains active (and removable) until explicitly cleared.
+        if (key === "category" && categories.length) return null;
+        if (key === "min" || key === "max" || key === "stock") return null;
+        if (key === "ov" && available.some((option) => option.id === value)) return null;
+        return <input key={i} type="hidden" name={key} value={value} />;
+      })}
+      {categories.length ? (
+        <fieldset className="min-w-0">
+          <legend className={legend}>{t("filter_category")}</legend>
+          <div className="max-h-80 space-y-0.5 overflow-y-auto">
+            <label className={row}>
+              <input className={checkbox} type="radio" name="category" value="" defaultChecked={!category} onChange={autoApply} />
+              {t("all_categories")}
+            </label>
+            {category && !categories.some((entry) => entry.id === category) ? (
+              <label className={row}>
+                <input className={checkbox} type="radio" name="category" value={category} defaultChecked onChange={autoApply} />
+                {categoryName || t("filter_category")}
+              </label>
+            ) : null}
+            {categories.map((option) => (
+              <label className={row} key={option.id}>
+                <input className={checkbox} type="radio" name="category" value={option.id} defaultChecked={category === option.id} onChange={autoApply} />
+                <span className="min-w-0 flex-1">{option.label || option.name}</span>
+                {option.count != null && !query.has("seller") ? <span className="num text-xs text-ink-soft">{formatCount(option.count, locale)}</span> : null}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <div className="border-y border-line py-4">
+        <fieldset>
+          <legend className={legend}>{t("filter_price_range")}{price?.currency ? ` (${price.currency})` : ""}</legend>
+          <div className="flex items-center gap-2">
+            {(["min", "max"] as const).map((key) => {
+              const label = key === "min" ? t("filter_price_min") : t("filter_price_max");
+              return (
+                <input id={`catalog-${key}`} key={key} aria-label={label} placeholder={label} name={key}
+                  inputMode="numeric" pattern="[0-9۰-۹٠-٩]+" maxLength={16} defaultValue={query.get(key) ?? ""}
+                  className="shop-field num text-center" onChange={() => setRangeError(false)} />
+              );
+            })}
+          </div>
+          {rangeError ? <p role="alert" className="mt-2 text-xs text-sale">{t("invalid_price_range")}</p> : null}
+        </fieldset>
+        <label className={`${row} mt-3`}>
+          <input type="checkbox" name="stock" value="1" defaultChecked={query.has("stock", "1")} onChange={autoApply} className={checkbox} />
+          <span className="flex-1">{t("filter_in_stock_only")}</span>
+          {stock?.count != null && !query.has("seller") ? <span className="num text-xs text-ink-soft">{formatCount(stock.count, locale)}</span> : null}
+        </label>
+      </div>
+      {options.map((group) => group.options?.length ? (
+        <fieldset key={group.id}>
+          <legend className={legend}>{group.label || group.name}</legend>
+          {group.options.map((option) => (
+            <label key={option.id} className={row}>
+              <input type="checkbox" name="ov" value={option.id} defaultChecked={selected.has(option.id)} onChange={autoApply} className={checkbox} />
+              {option.color_code ? <span className="size-4 shrink-0 rounded-full border border-line" style={{ backgroundColor: option.color_code }} /> : null}
+              <span className="min-w-0 flex-1">{option.label || option.name}</span>
+              {option.count != null ? <span className="num text-xs text-ink-soft">{formatCount(option.count, locale)}</span> : null}
+            </label>
+          ))}
+        </fieldset>
+      ) : null)}
+      <div className="sticky -bottom-5 flex items-center gap-3 bg-white py-3 lg:static lg:py-0">
+        <Button type="submit" className="flex-1">{t("filters_apply")}</Button>
+        {hasRefinements ? <Link href={href(clear)} onClick={() => setOpen(false)} className="text-xs font-semibold text-jade-700 hover:underline">{t("filters_clear")}</Link> : null}
+      </div>
+    </form>
+  );
 
   return (
     <>
-      {/* Mobile trigger. The desktop sidebar needs none. */}
-      <div className="flex items-center gap-2 lg:hidden">
-        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} aria-expanded={open} iconStart={<Icon name="filter" className="h-4 w-4" />}>
-          {t("filters_toggle")}
-        </Button>
-        <p className="num text-xs text-ink-soft">{t("results_count", { count: formatCount(resultCount, locale) })}</p>
-      </div>
-
-      {open ? (
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={t("close")}
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-80 cursor-default bg-navy-950/50 animate-fade-in lg:hidden"
-        />
-      ) : null}
-
-      <aside
-        aria-label={t("filters_title")}
-        className={cx(
-          "w-full shrink-0 lg:static lg:z-auto lg:block lg:w-60 lg:max-w-none lg:translate-x-0 lg:bg-transparent lg:p-0 lg:shadow-none",
-          "fixed inset-y-0 start-0 z-90 max-w-sm overflow-y-auto bg-white p-4 shadow-pop transition-transform duration-200 lg:transition-none",
-          open ? "translate-x-0" : "-translate-x-full ltr:-translate-x-full rtl:translate-x-full",
-        )}
-      >
-        <div className="mb-4 flex items-center justify-between gap-3 lg:mb-4">
-          <h2 className="flex items-center gap-2 text-sm font-extrabold text-ink">
-            <Icon name="filter" className="h-4 w-4 text-jade-700" />
-            {t("filters_title")}
-          </h2>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label={t("close")}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep lg:hidden"
-          >
-            <Icon name="close" className="h-5 w-5" />
-          </button>
-        </div>
-
-        <form ref={formRef} method="get" action={base} onSubmit={(event) => { event.preventDefault(); submit(); }} className="space-y-6 lg:sticky lg:top-32">
-          <div>
-            <label htmlFor="catalog-sort" className="mb-1.5 block text-xs font-bold text-ink">{t("sort_label")}</label>
-            <select
-              id="catalog-sort"
-              name="sort"
-              defaultValue={one("sort") || SORTS[0].id}
-              onChange={submit}
-              className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus-visible:border-jade-500"
-            >
-              {SORTS.map((sort) => <option key={sort.id} value={sort.id}>{t(sort.key)}</option>)}
-            </select>
-          </div>
-
-          {categories?.options?.length ? (
-            <fieldset>
-              <legend className="mb-2 text-xs font-bold text-ink">{t("filter_category")}</legend>
-              <div className="space-y-1">
-                {categories.options.map((option) => (
-                  <label key={option.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors hover:bg-paper-deep">
-                    <input type="radio" name="category" value={option.id} defaultChecked={one("category") === option.id} onChange={submit} className="h-4 w-4 accent-jade-700" />
-                    <span className="min-w-0 flex-1 truncate">{option.name}</span>
-                    {option.count != null ? <span className="num shrink-0 text-2xs text-ink-soft/70">{formatCount(option.count, locale)}</span> : null}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : null}
-
-          {price ? (
-            <fieldset>
-              <legend className="mb-2 text-xs font-bold text-ink">{t("filter_price_range")}</legend>
-              <div className="flex items-center gap-2">
-                <label htmlFor="catalog-min" className="sr-only">{t("filter_price_min")}</label>
-                <input id="catalog-min" name="min" type="number" min={0} inputMode="numeric" defaultValue={one("min")} placeholder={t("filter_price_min")} className="num h-10 w-full rounded-lg border border-line px-2.5 text-sm outline-none focus-visible:border-jade-500" />
-                <span aria-hidden="true" className="shrink-0 text-ink-soft/70">–</span>
-                <label htmlFor="catalog-max" className="sr-only">{t("filter_price_max")}</label>
-                <input id="catalog-max" name="max" type="number" min={0} inputMode="numeric" defaultValue={one("max")} placeholder={t("filter_price_max")} className="num h-10 w-full rounded-lg border border-line px-2.5 text-sm outline-none focus-visible:border-jade-500" />
-              </div>
-            </fieldset>
-          ) : null}
-
-          {availability?.options?.length ? (
-            <fieldset>
-              <legend className="mb-2 text-xs font-bold text-ink">{t("filter_availability")}</legend>
-              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors hover:bg-paper-deep">
-                <input type="checkbox" name="stock" value="1" defaultChecked={one("stock") === "1"} onChange={submit} className="h-4 w-4 accent-jade-700" />
-                <span className="flex-1">{t("filter_in_stock_only")}</span>
-                {inStockCount != null ? <span className="num text-2xs text-ink-soft/70">{formatCount(inStockCount, locale)}</span> : null}
-              </label>
-            </fieldset>
-          ) : null}
-
-          {optionGroups.map((group) => group.options?.length ? (
-            <fieldset key={group.id}>
-              <legend className="mb-2 text-xs font-bold text-ink">{group.label || group.name}</legend>
-              <div className="space-y-1">
-                {group.options.map((option) => (
-                  <label key={option.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-ink transition-colors hover:bg-paper-deep">
-                    <input type="checkbox" name="ov" value={option.id} defaultChecked={selectedOptions.has(option.id)} onChange={submit} className="h-4 w-4 accent-jade-700" />
-                    {option.color_code ? (
-                      <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded-full border border-line" style={{ backgroundColor: option.color_code }} />
-                    ) : null}
-                    <span className="min-w-0 flex-1 truncate">{option.label || option.name}</span>
-                    {option.count != null ? <span className="num shrink-0 text-2xs text-ink-soft/70">{formatCount(option.count, locale)}</span> : null}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : null)}
-
-          <div className="flex gap-2 pt-1">
-            <Button type="submit" size="sm" block>{t("filters_apply")}</Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); router.push(base); }}>
-              {t("filters_clear")}
-            </Button>
-          </div>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 lg:col-start-2 lg:row-start-1 lg:justify-self-end">
+        <Button variant="outline" className="lg:hidden" onClick={() => { setRangeError(false); setOpen(true); }} aria-haspopup="dialog" iconStart={<Icon name="sliders" />}>{t("filters_title")}</Button>
+        <form action="/products" method="get" onSubmit={submit} className="flex min-w-0 items-center gap-2">
+          {[...query].map(([key, value], i) => key !== "sort" && <input key={i} type="hidden" name={key} value={value} />)}
+          <label htmlFor="catalog-sort" className="sr-only text-sm font-medium text-ink-soft sm:not-sr-only">{t("sort_label")}</label>
+          <select id="catalog-sort" name="sort" defaultValue={list} onChange={(event) => event.currentTarget.form?.requestSubmit()}
+            className="min-h-11 max-w-44 rounded-xl border border-line bg-white px-3 text-sm font-bold text-ink sm:max-w-none">
+            <option value="">{t("sort_featured")}</option>
+            {Object.entries(sorts).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+          </select>
+          <noscript><Button type="submit">{t("filters_apply")}</Button></noscript>
         </form>
-      </aside>
+      </div>
+      {chips.length ? (
+        <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
+          {chips.map((chip, index) => (
+            <Link href={chip.url} key={index} aria-label={t("clear_filter", { value: chip.label })} className="flex min-h-9 max-w-full items-center gap-2 rounded-full bg-jade-50 px-3 text-xs font-semibold text-jade-800 hover:bg-jade-100 sm:text-sm">
+              <bdi className="truncate">{chip.label}</bdi><Icon name="close" className="size-4 shrink-0" />
+            </Link>
+          ))}
+          {chips.length > 1 ? <Link href="/products" className="px-2 text-xs font-semibold text-ink-soft hover:underline">{t("reset_filters")}</Link> : null}
+        </div>
+      ) : null}
+      {/* A single set of fields, with native focus trapping on small screens. */}
+      {open ? (
+        <Sheet open onClose={() => setOpen(false)} title={t("filters_title")}>{form}</Sheet>
+      ) : (
+        <aside aria-label={t("filters_title")} className="hidden min-w-0 rounded-2xl border border-line bg-white p-4 lg:block xl:p-5">
+          <h2 className="mb-4 flex items-center gap-2 border-b border-line pb-4 text-lg font-extrabold">
+            <Icon name="sliders" className="text-jade-700" />{t("filters_title")}
+          </h2>
+          {form}
+        </aside>
+      )}
     </>
   );
 }

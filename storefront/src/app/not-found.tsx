@@ -16,7 +16,7 @@ export default async function NotFound() {
   const locale = await currentLocale();
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <p className="num mb-4 text-center text-6xl font-extrabold text-navy-100">404</p>
+      <h1 className="num mb-5 text-center text-6xl font-extrabold text-jade-700">404</h1>
       <EmptyState
         icon="search"
         title={translate(locale, "not_found_title")}

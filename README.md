@@ -29,6 +29,16 @@ Empire is a multi-vendor e-commerce platform built on **Spree Commerce 6.0.4** (
 | Jobs / cache / cable | Solid Queue / Solid Cache / Solid Cable (PostgreSQL-backed; no Redis required) |
 | Spree CLI | `@spree/cli` 3.7.0 (wraps Docker Compose for humans) |
 
+## Preview the storefront (Node only)
+
+```bash
+cd storefront
+npm ci
+npm run dev -- --hostname 0.0.0.0 --port 3001
+```
+
+Without a Store publishable key, `next dev` serves a labelled sample shop on port 3001. Browse in Dari or English, save favourites and review a sample basket. This does **not** run Rails, process sign-ins or place orders. See [storefront configuration and tests](storefront/README.md) or use the full stack below for real API journeys.
+
 ## Quick start (development, requires Docker)
 
 ```bash

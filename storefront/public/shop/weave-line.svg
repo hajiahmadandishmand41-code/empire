@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#aa7434" stroke-width="1.15" stroke-linejoin="round">
+  <path d="M0 25 25 0M0 95l25 25M95 120l25-25M120 25 95 0M0 35V0h35M85 0h35v35m0 50v35H85m-50 0H0V85"/>
+  <path d="m0 60 25-25 10-25 25-10 25 10 10 25 25 25-25 25-10 25-25 10-25-10-10-25Z"/>
+  <path d="M25 25h70v70H25zM60 10l50 50-50 50-50-50ZM0 35h35V0m50 0v35h35m0 50H85v35m-50 0V85H0"/>
+  <path d="M60 25l10 10h15v15l10 10-10 10v15H70L60 95 50 85H35V70L25 60l10-10V35h15Z"/>
+  <path d="m60 35 7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/>
+</svg>

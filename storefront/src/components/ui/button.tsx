@@ -6,7 +6,7 @@ export type ButtonVariant = "primary" | "accent" | "outline" | "ghost" | "danger
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-white hover:bg-navy-800 active:bg-navy-950 disabled:bg-ink/40",
+  primary: "bg-jade-700 text-white hover:bg-jade-800 active:bg-jade-900 disabled:bg-ink/40",
   accent: "bg-jade-700 text-white hover:bg-jade-600 active:bg-jade-800 disabled:bg-jade-700/40",
   outline: "border border-line bg-white text-ink hover:border-ink/30 hover:bg-paper-deep/50 disabled:text-ink-soft/50",
   ghost: "text-ink hover:bg-paper-deep/60 active:bg-paper-deep disabled:text-ink-soft/50",
@@ -15,15 +15,13 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-9 gap-1.5 px-3.5 text-sm",
-  md: "h-11 gap-2 px-5 text-sm",
-  lg: "h-12 gap-2 px-6 text-base",
+  sm: "min-h-10 gap-1.5 px-3.5 text-sm",
+  md: "min-h-11 gap-2 px-5 text-sm",
+  lg: "min-h-12 gap-2 px-6 text-base",
 };
 
-/* Pill actions on warm paper: the shape is the only ornament a button needs,
-   and a full radius reads as "precise" rather than "boxed" at this type size. */
 const BASE =
-  "inline-flex shrink-0 items-center justify-center rounded-full font-semibold transition-colors duration-150 " +
+  "inline-flex shrink-0 items-center justify-center rounded-xl font-bold transition-colors duration-150 " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:ring-offset-2 focus-visible:ring-offset-paper " +
   "disabled:cursor-not-allowed disabled:opacity-70 select-none";
 

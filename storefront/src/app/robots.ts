@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { storePreview } from "@/lib/store-mode";
 import { absoluteUrl } from "@/lib/seo";
 
 /** Private and transactional surfaces are excluded from indexing.
@@ -9,6 +10,7 @@ import { absoluteUrl } from "@/lib/seo";
  * them would produce duplicate, non-canonical URLs.
  */
 export default function robots(): MetadataRoute.Robots {
+  if (storePreview) return { rules: { userAgent: "*", disallow: "/" } };
   return {
     rules: [
       {
@@ -16,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: [
           "/account", "/cart", "/checkout", "/company",
-          "/login", "/register", "/admin", "/seller",
+          "/login", "/register", "/forgot-password", "/reset-password", "/wishlist", "/admin", "/seller",
           "/dashboard", "/sellers", "/api/",
         ],
       },
