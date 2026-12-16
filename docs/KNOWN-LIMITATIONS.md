@@ -48,7 +48,7 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 ## Deployment / operations
 
 - No production deployment performed; no real gateway/carrier/SMTP/object storage connected.
-- Render's web service runs `db:migrate` and the idempotent `db:seed` as a pre-deploy command; the Docker entrypoint itself only starts the requested process. Verify the Render plan supports pre-deploy commands before relying on this in a live deployment.
+- The production Render Blueprint does **not** run `db:migrate` or `db:seed` during service deployment. Production migrations use the manually dispatched, protected `.github/workflows/production-migrate.yml` workflow. The one-time initial seed is opt-in, defaults to off, and refuses to run if a Spree store already exists. Render auto-deploy is disabled. Keep migrations separate from service deploys and never run the initial seed as a routine deployment step.
 - Backup automation documented only.
 - No penetration test; Brakeman/bundle-audit and RuboCop run in CI (status in TESTING/report). Coverage is collected as a non-gating Cobertura artifact.
 - Backend quality checks and specs remain unverified locally because Ruby, Bundler, PostgreSQL and Docker are absent; consult CI for pass/fail evidence.

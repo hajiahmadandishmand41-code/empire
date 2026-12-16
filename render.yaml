@@ -11,7 +11,9 @@ services:
   - type: web
     name: empire-backend
     runtime: docker
-    plan: 1c-2g
+    # Free-tier smoke-test/staging only: 512 MB RAM, 0.1 CPU, cold starts.
+    # Upgrade before any real users or production workloads.
+    plan: free
     region: frankfurt
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
@@ -37,11 +39,17 @@ services:
         value: 'true'
       - key: RAILS_LOG_LEVEL
         value: info
+      # Constrain Rails/Puma/Solid Queue for the 512 MB free instance.
+      - key: WEB_CONCURRENCY
+        value: '1'
+      - key: RAILS_MAX_THREADS
+        value: '1'
+      - key: JOB_THREADS
+        value: '1'
+      - key: JOB_IMAGE_THREADS
+        value: '1'
       # /jobs dashboard HTTP Basic auth.
       - key: MISSION_CONTROL_USER
         value: jobs
       - key: MISSION_CONTROL_PASSWORD
         generateValue: true
-      # Set the canonical API hostname before the first deployment.
-      - key: SPREE_HOST
-        sync: false
