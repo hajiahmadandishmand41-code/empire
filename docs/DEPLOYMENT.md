@@ -9,7 +9,7 @@ The approved target is four independently deployable parts:
 3. **Admin Dashboard** — Vite/React application in `apps/dashboard`.
 4. **Seller Dashboard** — Vite/React application in `apps/seller-dashboard`.
 
-The Vercel account currently has three Production-target deployments in `READY` state on `main` commit `2659875854bbf88a0f2ac5f0ca2979bec990fba8` (2026-12-12): Storefront (`empire-dprj`, Next.js), Admin Dashboard (`empire`, Vite with `@spree/dashboard 6.0.4`), and Seller Dashboard (`empire-ljxs`, Vite with `@spree/seller-dashboard 6.0.4`). Their deployment records report region `iad1`. This confirms deployment builds, not end-to-end API readiness. The last Render inventory recorded in this review history (2026-12-10) showed no Empire Backend service or Render PostgreSQL instance; re-check the selected Render workspace before treating that as the current state. The current Vercel project records list only `vercel.app` domains, no custom domains, and SSO protection `all_except_custom_domains`; the default URLs remain SSO-protected and are not a public launch setup.
+The Vercel account currently has three Production-target deployments in `READY` state on `main` commit `2659875854bbf88a0f2ac5f0ca2979bec990fba8` (2026-12-12): Storefront (`empire-dprj`, Next.js), Admin Dashboard (`empire`, Vite with `@spree/dashboard 6.0.4`), and Seller Dashboard (`empire-ljxs`, Vite with `@spree/seller-dashboard 6.0.4`). Their deployment records report region `iad1`. This confirms deployment builds, not end-to-end API readiness. The selected Render workspace was rechecked on 2026-12-16: it contains three unrelated web services, no Empire Backend service and no Render PostgreSQL instance. The current Vercel project records list only `vercel.app` domains, no custom domains, and SSO protection `all_except_custom_domains`; the default URLs remain SSO-protected and are not a public launch setup.
 
 A live environment-metadata inspection on 2026-12-16 (with decryption disabled) found **32 environment-variable records in each** of the three frontend projects. The records include database credentials/settings (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PGPASSWORD`, `POSTGRES_PASSWORD`, `PGUSER`), AWS/S3 credentials (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`), and Neon Auth/Data API/AI Gateway variables (`NEON_AI_GATEWAY_TOKEN`, etc.); the records are marked sensitive and are attached to Preview and/or Production. The secret values were not read. This does **not** prove the values are bundled into browser JavaScript, but it does give frontend build/server environments credentials they do not need. Do not remove them until the owner identifies the connected Neon/S3 resources and the replacement Backend connection is verified; then remove the unnecessary credentials from all three frontend projects. The required application variables `API_INTERNAL_URL`, `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY`, and `VITE_SPREE_API_URL` are still absent from the current project environment inventories. A `READY` Production deployment does not prove that the frontends can reach the Backend.
 
@@ -32,7 +32,6 @@ The Spree CLI (`npx spree …`) wraps the local compose files for humans; CI cal
 The Render Blueprint is `render.yaml`. It defines only the Empire Backend service; it does **not** create a Render Postgres database.
 
 - Render region: **Frankfurt**.
-- Neon region: **`fra1` (Frankfurt)**, to keep the database in the Backend region.
 - Render service: `empire-backend`, Docker build from the repository root using `server/Dockerfile`.
 - Auto-deploy: **off**. A production deploy is a deliberate step after a successful database migration.
 - Current requested compute in the Blueprint: `free` (0.1 CPU / 512 MB RAM). This is **staging/smoke-test only**, not production. Render Free services sleep after 15 minutes without inbound traffic, may take about a minute to wake, have ephemeral filesystems, and share 750 free instance-hours per workspace/month. Free web services cannot use persistent disks or SSH/one-off jobs. Render may also suspend a Free service that initiates unusually high external traffic, including database or object-storage access. Spree/Rails memory and CPU fit are not yet proven; monitor OOM/restarts and upgrade before real customers or financial data.
@@ -134,13 +133,13 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 
 ## Production checklist
 
-- [ ] Dedicated Neon project in the same region as Render; runtime and migrator roles separated
+- [ ] Verified Vercel Marketplace Neon project/branch/region; runtime and migrator roles separated
 - [ ] Runtime URL exists only in Render; migrator URL exists only in the protected GitHub Actions environment
 - [ ] GitHub environment `empire-production` has required reviewers and correct secrets
 - [ ] Backup/restore tested before real customer or financial data is loaded
 - [ ] Render service deployed manually only after migration workflow passes
 - [ ] Real `SECRET_KEY_BASE` and encryption keys generated, backed up, never rotated after data is encrypted
-- [ ] `RAILS_FORCE_SSL` / `RAILS_ASSUME_SSL` true; real `SPREE_HOST`
+- [ ] `RAILS_FORCE_SSL` / `RAILS_ASSUME_SSL` true; canonical host verified (Render hostname fallback or explicit `SPREE_HOST`)
 - [ ] CORS allows only the exact approved Admin and Seller dashboard origins; Storefront API requests stay same-origin through the Next.js rewrite unless that design is deliberately changed
 - [ ] SMTP, object storage, optional Meilisearch/CDN configured if used
 - [ ] Payment gateway only after legal review + sandbox proof
@@ -151,7 +150,7 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 - The Vercel Marketplace Neon integration and environment records are confirmed; the authoritative database project/branch, region, schema, roles, data ownership and S3 bucket still require verification.
 - No Empire Backend service or approved Blueprint existed in the selected Render workspace on 2026-12-16.
 - No production migration or seed executed.
-- No Empire Backend deployment exists yet. The new Render Free Blueprint is for staging/smoke tests only, not production. The three Vercel frontends have `READY` Production-target deployments on `main` commit `2659875854bbf88a0f2ac5f0ca2979bec990fba8`, but remain SSO-protected on default domains; API connectivity and required environment-key presence still require verification.
+- No Empire Backend deployment exists yet. The Render Free Blueprint configuration is for staging/smoke tests only, not production. The three Vercel frontends have `READY` Production-target deployments on `main` commit `2659875854bbf88a0f2ac5f0ca2979bec990fba8`, but remain SSO-protected on default domains; API connectivity and required environment-key presence still require verification.
 - No Vercel project settings or frontend environment variables changed.
 - No real payment gateway or carrier connected.
 - Backup automation and restore procedure still require operational verification.
