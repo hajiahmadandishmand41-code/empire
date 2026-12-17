@@ -1,3 +1,5 @@
+import { ShopCover } from "@/components/ui/shop-cover";
+import { formatCount } from "@/lib/numbers";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/ui/breadcrumbs";
 import { Card } from "@/components/ui/card";
 import { Icon, type IconName } from "@/components/ui/icons";
@@ -26,7 +28,7 @@ export default async function BecomeSellerPage() {
 
   let categories: Category[] = [];
   try {
-    categories = await listRootCategories(24);
+    categories = await listRootCategories(24, locale);
   } catch {
     categories = [];
   }
@@ -41,35 +43,26 @@ export default async function BecomeSellerPage() {
   const crumbs = [{ label: t("home"), href: "/" }, { label: t("become_seller") }];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+    <div className="shop-shell pt-5 sm:pt-7">
       <JsonLd data={breadcrumbJsonLd(crumbs, SITE.url)} />
       <Breadcrumbs items={crumbs} className="mb-5" />
 
-      <div className="mb-8 max-w-3xl">
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{t("seller_application_title")}</h1>
-        <p className="mt-3 text-base leading-8 text-ink-soft">{t("seller_application_subtitle")}</p>
-        <p className="mt-2 text-sm leading-7 text-ink-soft">{t("seller_about_hint")}</p>
-      </div>
+      <ShopCover title={t("seller_application_title")} image="/shop/weave.webp" body={t("seller_application_subtitle")} />
+      <p className="mb-6 text-sm leading-7 text-ink-soft">{t("seller_about_hint")}</p>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-start">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
         <SellerApplicationForm categories={categories} />
 
-        <aside className="space-y-4 lg:sticky lg:top-32">
+        <aside className="space-y-4 lg:sticky lg:top-36">
           <Card>
             <h2 className="border-b border-line/60 px-4 py-3 text-sm font-bold text-ink">{t("seller_step_title")}</h2>
             <ol className="space-y-3 px-4 py-4 text-sm leading-7 text-ink-soft">
-              <li className="flex gap-3">
-                <span className="num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-jade-50 text-xs font-bold text-jade-800">۱</span>
-                {t("seller_step_1")}
-              </li>
-              <li className="flex gap-3">
-                <span className="num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-jade-50 text-xs font-bold text-jade-800">۲</span>
-                {t("seller_step_2")}
-              </li>
-              <li className="flex gap-3">
-                <span className="num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-jade-50 text-xs font-bold text-jade-800">۳</span>
-                {t("seller_step_3")}
-              </li>
+              {(["seller_step_1", "seller_step_2", "seller_step_3"] as const).map((step, index) => (
+                <li className="flex gap-3" key={step}>
+                  <span className="num mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-jade-50 text-xs font-bold text-jade-800">{formatCount(index + 1, locale)}</span>
+                  {t(step)}
+                </li>
+              ))}
             </ol>
             <p className="border-t border-line/60 px-4 py-3 text-xs leading-6 text-ink-soft">{t("seller_step_body")}</p>
           </Card>

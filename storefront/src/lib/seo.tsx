@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LOCALE_OPENGRAPH, type Locale, translate } from "@/lib/i18n";
+import { storePreview } from "./store-mode";
 import { SITE } from "@/lib/site";
 
 export function absoluteUrl(path: string): string {
@@ -29,7 +30,7 @@ export function buildMetadata({
       images: image ? [{ url: absoluteUrl(image) }] : undefined,
     },
     twitter: { card: image ? "summary_large_image" : "summary", title, description },
-    robots: noIndex
+    robots: noIndex || storePreview
       ? { index: false, follow: false, googleBot: { index: false, follow: false } }
       : { index: true, follow: true },
   };
@@ -79,13 +80,13 @@ export function organizationJsonLd(locale: Locale) {
     url: absoluteUrl("/"),
     description: translate(locale, "footer_tagline"),
     areaServed: { "@type": "Country", name: "Afghanistan" },
-    contactPoint: {
+    contactPoint: SITE.contact.phone || SITE.contact.email ? {
       "@type": "ContactPoint",
       contactType: "customer support",
       email: SITE.contact.email,
       telephone: SITE.contact.phone,
       availableLanguage: ["fa-AF", "en"],
-    },
+    } : undefined,
   };
 }
 

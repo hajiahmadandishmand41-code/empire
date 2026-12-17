@@ -1,84 +1,87 @@
-import Link from "next/link";
-import { translate, type Locale } from "@/lib/i18n";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { SearchField } from "@/components/layout/search-field";
+"use client";
 
-const TRUST: { key: "hero_trust_verified" | "hero_trust_wholesale" | "hero_trust_delivery" | "hero_trust_cod"; icon: IconName }[] = [
-  { key: "hero_trust_verified", icon: "shield" },
-  { key: "hero_trust_wholesale", icon: "package" },
-  { key: "hero_trust_delivery", icon: "truck" },
-  { key: "hero_trust_cod", icon: "wallet" },
-];
+import Image from "next/image";
+import { useRef, useState } from "react";
+import { useLocale } from "@/components/locale-provider";
+import { ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
+import type { MessageKey } from "@/lib/i18n";
+import styles from "./hero.module.css";
 
-/** Hero. The headline is the h1 the storefront is ranked on, and the trust row
- * states only capabilities that are actually implemented: seller approval,
- * variant-level quantity rules, seeded coverage of all 34 provinces, and the
- * cash-on-delivery payment method the backend registers.
- *
- * Printed rather than panelled: warm paper, an ink headline set large and
- * tight, one jade hairline carrying the eyebrow, and the search box sitting
- * directly on the page instead of inside a card. The photograph-free layout is
- * deliberate — the catalog below supplies the colour, and a hero image that
- * waits on the network would delay the h1. */
-export function Hero({ locale }: { locale: Locale }) {
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+const campaigns = [
+  { key: "crafts", art: "weave", title: "campaign_crafts", tag: "campaign_crafts_tag", body: "campaign_crafts_body" },
+  { key: "digital", art: "sound", title: "campaign_digital", tag: "campaign_digital_tag", body: "campaign_digital_body" },
+  { key: "harvest", art: "harvest", title: "campaign_harvest", tag: "campaign_harvest_tag", body: "campaign_harvest_body" },
+] as const;
+
+type Slide = { art: string; title: MessageKey; tag: MessageKey; body: MessageKey; href: string; action: MessageKey };
+
+/** The operator opts into an illustrated campaign by publishing the matching
+ * collection. Without one the hero represents the store, not a fictional sale. */
+export function Hero({ permalinks }: { permalinks: string[] }) {
+  const { t, locale } = useLocale();
+  const [selected, setSelected] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const slides: Slide[] = campaigns.filter(({ key }) => permalinks.includes(key)).map((item) => ({
+    ...item, href: `/collections/${item.key}`, action: "campaign_link",
+  }));
+  if (!slides.length) {
+    slides.push({ art: "weave", title: "hero_title", tag: "site_name", body: "hero_body", href: "/products", action: "shop_now" });
+  }
+  const index = selected % slides.length;
+  const slide = slides[index];
+  const advance = (step: number) => setSelected((index + step + slides.length) % slides.length);
+
   return (
-    <section className="relative overflow-hidden border-b border-line/80">
-      {/* A single soft wash behind the headline; no grid, no glow, no gradient
-          text — the paper is the design, so this only keeps it from reading flat. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{ background: "radial-gradient(80rem 32rem at 85% -20%, #efe9db 0%, rgba(250,247,241,0) 70%)" }}
-      />
-
-      <div className="mx-auto max-w-7xl px-4 pb-10 pt-14 sm:px-6 sm:pb-14 sm:pt-20 lg:px-8 lg:pt-24">
-        <div className="max-w-3xl">
-          <p className="eyebrow flex items-center gap-2.5">
-            <span aria-hidden="true" className="inline-block h-px w-8 bg-jade-600" />
-            {t("site_name")}
-          </p>
-
-          <h1 className="mt-5 text-balance text-4xl font-extrabold leading-[1.12] tracking-tight text-ink sm:text-5xl lg:text-6xl">
-            {t("hero_title")}
-          </h1>
-          <p className="mt-5 max-w-2xl text-pretty text-base leading-8 text-ink-soft sm:text-lg sm:leading-9">
-            {t("hero_body")}
-          </p>
-
-          <div className="mt-8 max-w-xl">
-            <SearchField />
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link
-              href="/products"
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-navy-800"
-            >
-              <Icon name="grid" className="h-4 w-4" />
-              {t("shop_now")}
-            </Link>
-            <Link
-              href="/rfq"
-              className="inline-flex h-12 items-center gap-2 rounded-full border border-line bg-white/70 px-6 text-sm font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-white"
-            >
-              <Icon name="quote" className="h-4 w-4" />
-              {t("request_quote")}
-            </Link>
-          </div>
-        </div>
-
-        <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-8 sm:mt-16 lg:grid-cols-4">
-          {TRUST.map((item) => (
-            <li key={item.key} className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-jade-700">
-                <Icon name={item.icon} className="h-4 w-4" />
-              </span>
-              <span className="text-sm font-medium leading-6 text-ink">{t(item.key)}</span>
-            </li>
-          ))}
-        </ul>
+    <section
+      aria-label={t("campaign_region")} className={styles.banner} data-scene={slide.art}
+      onTouchStart={(event) => {
+        const point = event.touches[0];
+        touch.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+      }}
+      onTouchEnd={(event) => {
+        const point = event.changedTouches[0];
+        if (!touch.current || !point) return;
+        const dx = point.clientX - touch.current.x;
+        if (Math.abs(dx) > Math.max(55, Math.abs(point.clientY - touch.current.y))) {
+          advance(Math.sign(dx) * (locale === "en" ? -1 : 1));
+        }
+        touch.current = null;
+      }}
+    >
+      <div className={styles.pattern} aria-hidden="true" />
+      <div className={styles.artwork}>
+        <Image src={`/shop/${slide.art}.webp`} alt="" draggable={false} fill unoptimized fetchPriority="high" loading="eager" className="select-none" />
       </div>
+      <div aria-live="polite" aria-atomic="true">
+        <div key={slide.art} className={`${styles.copy} animate-rise`}>
+          <span className={styles.label}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+              <path d="m12 1 3.2 3.2h4.6v4.6L23 12l-3.2 3.2v4.6h-4.6L12 23l-3.2-3.2H4.2v-4.6L1 12l3.2-3.2V4.2h4.6Z" />
+              <path d="m12 6.8 1.5 3.7 3.7 1.5-3.7 1.5-1.5 3.7-1.5-3.7L6.8 12l3.7-1.5z" fill="currentColor" stroke="none" />
+            </svg>
+            {t(slide.tag)}
+          </span>
+          <h1>{t(slide.title)}</h1>
+          <p>{t(slide.body)}</p>
+          <ButtonLink href={slide.href} variant={slide.art === "sound" ? "onDark" : "primary"} size="md" className="mt-4 gap-4 px-5 sm:mt-6 sm:min-h-12 sm:px-6 sm:text-[0.95rem]" iconEnd={<Icon name="arrowEnd" className="size-5" />}>
+            {t(slide.action)}
+          </ButtonLink>
+        </div>
+      </div>
+      {slides.length > 1 ? (
+        <>
+          <div className="absolute end-3 bottom-3 flex gap-2 sm:end-6 sm:bottom-5">
+            <button type="button" aria-label={t("campaign_prev")} className={styles.arrow} onClick={() => advance(-1)}><Icon name="chevronStart" /></button>
+            <button type="button" aria-label={t("campaign_next")} className={styles.arrow} onClick={() => advance(1)}><Icon name="chevronEnd" /></button>
+          </div>
+          <div className="absolute start-3 bottom-3.5 flex items-center gap-0.5 rounded-full bg-white/95 px-1.5 sm:start-1/2 sm:bottom-2 sm:-translate-x-1/2 sm:bg-transparent sm:rtl:translate-x-1/2">
+            {slides.map((item, i) => (
+              <button type="button" key={item.art} className={styles.dot} onClick={() => setSelected(i)} aria-label={t(item.title)} aria-current={i === index} />
+            ))}
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

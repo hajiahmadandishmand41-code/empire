@@ -3,125 +3,84 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { addToCart } from "@/lib/api";
+import { sameOriginMedia } from "@/lib/api";
 import { formatAmount } from "@/lib/currency";
+import { formatCount } from "@/lib/numbers";
 import { useCart } from "@/components/cart-context";
 import { useLocale } from "@/components/locale-provider";
 import { useWishlist, type WishlistItem } from "@/components/wishlist-context";
 import { ErrorNotice } from "@/components/error-notice";
-import { Button, ButtonLink, Spinner } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
+import { RowSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 
-/** Saved products, as a list you can act on.
- *
- * Shared by `/wishlist` and the account tab so the two can never drift. Each
- * row can move straight into the cart using the variant that was saved with
- * it — the same variant the product card would have added — and a row whose
- * price changed since is flagged rather than silently re-priced. */
+/** The snapshot is labelled as such. A move only removes an item after the
+ * Store accepts the exact saved variant; a generic save links to the chooser. */
 export function WishlistPanel({ heading = true }: { heading?: boolean }) {
   const { locale, t } = useLocale();
-  const { setCart } = useCart();
+  const { addItem } = useCart();
   const { items, ready, remove } = useWishlist();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [movedId, setMovedId] = useState<string | null>(null);
+  const [moved, setMoved] = useState(false);
 
   async function move(item: WishlistItem) {
-    if (!item.variantId) return;
-    setBusyId(item.id); setError(null); setMovedId(null);
+    if (!item.variantId || busyId) return;
+    setBusyId(item.id);
+    setError(null);
     try {
-      setCart(await addToCart(item.variantId, item.moq && item.moq > 1 ? item.moq : 1));
-      setMovedId(item.id);
+      await addItem(item.variantId, Math.max(1, item.moq ?? 1), item.name);
+      setMoved(true);
+      remove(item.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusyId(null);
-    }
+      setError(cause instanceof Error ? cause.message : "action_error");
+    } finally { setBusyId(null); }
   }
 
-  if (!ready) {
-    return (
-      <div className="flex items-center gap-2 py-10 text-sm text-ink-soft" role="status">
-        <Spinner className="h-4 w-4" />
-        {t("loading")}
-      </div>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        icon="heart"
-        title={t("wishlist_empty")}
-        message={t("wishlist_empty_body")}
-        actionHref="/products"
-        actionLabel={t("catalog_title")}
-      />
-    );
-  }
+  if (!ready) return <RowSkeleton lines={2} />;
+  if (!items.length) return (
+    <EmptyState icon={moved ? "check" : "heart"} title={moved ? t("added_to_cart") : t("wishlist_empty")}
+      message={moved ? undefined : t("wishlist_empty_body")} actionHref={moved ? "/cart" : "/products"}
+      actionLabel={moved ? t("added_view_cart") : t("catalog_title")} secondaryHref={moved ? "/products" : undefined} secondaryLabel={t("continue_shopping")} />
+  );
 
   return (
     <div className="space-y-4">
-      {heading ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-bold text-ink">{t("wishlist_title")}</h2>
-          <p className="text-sm text-ink-soft">{t("wishlist_subtitle")}</p>
-        </div>
-      ) : null}
-
+      {heading ? <h2 className="text-lg font-bold">{t("wishlist_title")}</h2> : null}
       <ErrorNotice message={error} />
-
-      <ul className="space-y-3">
-        {items.map((item) => (
-          <Card as="li" key={item.id} data-testid="wishlist-item">
-            <CardBody className="flex flex-wrap items-center gap-4">
-              <Link href={`/products/${item.slug}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-paper-deep">
-                {item.image ? (
-                  <Image src={item.image} alt="" fill sizes="64px" className="object-cover" />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center text-ink-soft/50"><Icon name="package" className="h-6 w-6" /></span>
-                )}
+      <ul className="divide-y divide-line rounded-2xl border border-line px-4 sm:px-6">
+        {items.map((item, index) => {
+          const src = sameOriginMedia(item.image);
+          const href = `/products/${item.slug}`;
+          return (
+            <li key={item.id} data-testid="wishlist-item" className="flex flex-wrap items-center gap-3 py-4 sm:gap-5 sm:py-5">
+              <Link href={href} className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
+                <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper-deep text-ink-soft sm:size-24">
+                  {src ? <Image src={src} alt="" fill loading={index < 2 ? "eager" : "lazy"} sizes="96px" className="object-contain mix-blend-multiply" /> : <Icon name="package" className="size-6" />}
+                </span>
+                <span className="min-w-0 text-xs text-ink-soft sm:text-sm">
+                  <span className="block text-sm font-extrabold text-ink group-hover:text-jade-700 sm:text-base">{item.name}</span>
+                  {item.variantLabel ? <span className="mt-1 block">{item.variantLabel}</span> : null}
+                  {item.moq && item.moq > 1 ? <span className="mt-1 block">{t("badge_moq", { count: formatCount(item.moq, locale) })}</span> : null}
+                  <span className="mt-1.5 block">{t("saved_price")}: <bdi className="num font-bold text-jade-700">{formatAmount(item.amount, item.currency, locale)}</bdi></span>
+                </span>
               </Link>
-
-              <div className="min-w-0 flex-1">
-                <Link href={`/products/${item.slug}`} className="block truncate text-sm font-bold text-ink underline-offset-4 hover:underline">
-                  {item.name}
-                </Link>
-                <p className="num mt-1 text-sm text-jade-700">{formatAmount(item.amount, item.currency, locale)}</p>
-                {movedId === item.id ? <p className="mt-1 text-xs font-semibold text-jade-700" role="status">{t("added_to_cart")}</p> : null}
-              </div>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  busy={busyId === item.id}
-                  busyLabel={t("loading")}
-                  disabled={!item.variantId}
-                  onClick={() => move(item)}
-                >
-                  {t("wishlist_move_to_cart")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t("remove_from_wishlist")}
-                  onClick={() => remove(item.id)}
-                  className="text-ink-soft"
-                >
-                  <Icon name="trash" className="h-4 w-4" />
+              <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                {item.variantId ? (
+                  <Button size="sm" variant="outline" busy={busyId === item.id} disabled={!!busyId} iconStart={<Icon name="cart" className="size-4" />} onClick={() => move(item)}>{t("wishlist_move_to_cart")}</Button>
+                ) : <ButtonLink href={href} size="sm" variant="outline" iconStart={<Icon name="sliders" className="size-4" />}>{t("shop_options")}</ButtonLink>}
+                <Button size="sm" variant="ghost" disabled={busyId === item.id} aria-label={t("remove_from_wishlist")} onClick={() => remove(item.id)}>
+                  <Icon name="trash" className="size-5 text-ink-soft hover:text-sale" />
                 </Button>
               </div>
-            </CardBody>
-          </Card>
-        ))}
+            </li>
+          );
+        })}
       </ul>
-
       <div className="flex flex-wrap gap-3 pt-1">
-        <ButtonLink href="/cart" variant="outline" size="sm">{t("your_cart")}</ButtonLink>
-        <ButtonLink href="/products" size="sm">{t("catalog_title")}</ButtonLink>
+        <ButtonLink href="/cart" iconStart={<Icon name="cart" />}>{t("your_cart")}</ButtonLink>
+        <ButtonLink href="/products" variant="outline">{t("continue_shopping")}</ButtonLink>
       </div>
     </div>
   );

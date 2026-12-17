@@ -9,7 +9,7 @@ node scripts/audit-static.mjs          # gate
 node scripts/audit-static.mjs --write  # regenerate server en/fa-AF YAML from storefront JSON
 ```
 
-Checks: storefront locale key parity (140 keys), Dari script / no stray Latin, Pashto draft marker, backend `empire.*` key coverage, YAML parse + unique keys (locales and all workflows), compose build source (`server/Dockerfile`), API contract vs vendored Spree specs (37 core + 14 Empire operations), exact `= 6.0.4` pins in both `Gemfile` and `Gemfile.lock`, Render Blueprint checks (Frankfurt, manual deploy, external Neon, no migrator secret in runtime), and protected production-migration workflow checks.
+Checks: storefront locale key and placeholder parity, Dari script / no stray Latin, Pashto draft marker, backend `empire.*` key coverage, YAML parse + unique keys (locales and all workflows), compose build source (`server/Dockerfile`), API contract vs vendored Spree specs, exact `= 6.0.4` pins in both `Gemfile` and `Gemfile.lock`, Render Blueprint checks (Frankfurt, manual deploy, external Neon, no migrator secret in runtime), and protected production-migration workflow checks.
 
 ## Backend (RSpec) — CI / Docker only
 
@@ -70,6 +70,33 @@ npm test            # lint + tsc
 ```
 
 These run locally and in `frontend-ci.yml` (`storefront` job).
+
+### Keyless browser checks (no Rails)
+
+From `storefront/`, with port 3001 available or a **keyless** `next dev` already on that port:
+
+```bash
+npx playwright install chromium
+npm run test:preview
+```
+
+`playwright.preview.config.ts` starts a dev server if needed. Set `PREVIEW_BASE_URL` to target an existing preview instead. The suite checks for the preview label, fails on browser errors and blocks `/api/**`. It does **not** replace or share global setup with the Docker-backed tests. Never point it at a configured store.
+
+`tests/preview/storefront.spec.ts` covers campaigns, product rails, merchant collection order, localized page numbers, the 34-province picker, language persistence, keyboard search, gallery and tabs, no results, filter URLs, repeated options, Persian/Arabic digits, a saved variant and an unresolved choice, cart edits, pack sizes, RFQ links, disabled checkout, storage separation and the staff/buyer sign-in guards. Mobile scenarios exercise the menu, focus return, filters, product action bar and review.
+
+### Local storefront review — 2026-12-12
+
+Scope: the storefront changes, **not** a new Backend or deployment result. Node 22.22.3, npm 10.9.8, Linux Chromium 141.0.7390.0. Commands from `storefront/` unless noted:
+
+| Check | Local evidence |
+|---|---|
+| `node scripts/audit-static.mjs --write` then `node scripts/audit-static.mjs` (root) | PASS: 698 bilingual keys, 507 frontend keys checked, 56 core and 17 Empire operations. Rails locale mirrors regenerated. |
+| `npm test` | PASS: ESLint and TypeScript, no warnings or errors. |
+| `NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY=pk_empire_ci_publishable_0123456789 npm run build` | PASS: Next production build using the workflow's public test value. Checked generated JS for preview-only catalogue names and basket key; none found. |
+| `LD_LIBRARY_PATH=/tmp/al2023/lib PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/tmp/chromium npm run test:preview` | PASS: 13/13 against keyless `next dev`. The two paths are sandbox-only; a normal Playwright installation does not need them. |
+| Additional browser inspection (ad hoc, not a CI job) | 26 preview routes in both languages; no document-level horizontal overflow at 320, 390, 765, 1024 or 1320 px. axe-core 4.14.1 reported no violations in the scanned states (Dari desktop/mobile and English mobile). These are spot checks, not an accessibility certification. |
+| Production UI dry run (ad hoc, **simulated** responses only) | Checked generic hero, collection/offer/wholesale ordering and next/previous links, sign-in/out, decimal pricing, discount add/remove, company/PO, localized address, delivery, non-session payment, completion retry, authentication return to RFQ and localized budget input. No real accounts or orders created. |
+| `npm run test:e2e`, RSpec and Docker | **NOT RUN locally** for this change. Require the real seeded stack or the corresponding CI jobs. Historical run links above do not cover this change. |
 
 ## Dashboards
 

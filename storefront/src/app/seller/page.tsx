@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { applySeller } from "@/lib/api";
+import { storePreview } from "@/lib/store-mode";
 import { useLocale } from "@/components/locale-provider";
 import { ErrorNotice } from "@/components/error-notice";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -25,7 +26,9 @@ export default function SellerPage() {
   const [submitted, setSubmitted] = useState(false);
 
   async function submit(event: React.FormEvent) {
-    event.preventDefault(); setError(null);
+    event.preventDefault();
+    if (storePreview) return;
+    setError(null);
     if (form.password !== form.password_confirmation) { setError(t("action_error")); return; }
     setBusy(true);
     try { await applySeller(form); setSubmitted(true); }
@@ -77,7 +80,7 @@ export default function SellerPage() {
         <Card as="section" id="apply">
           <CardHeader eyebrow={t("seller_application_title")} title={t("seller_form_identity")} subtitle={t("seller_account_hint")} />
           <CardBody>
-            <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+            {storePreview ? <InlineNotice tone="warning">{t("preview_seller")}</InlineNotice> : <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
               <TextInput label={t("shop_name")} required value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} />
               <TextInput label={t("registration_number")} hint={t("seller_registration_hint")} value={form.registration_number} onChange={(e) => setForm({ ...form, registration_number: e.target.value })} />
               <TextInput label={t("email")} type="email" required dir="ltr" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
@@ -91,7 +94,7 @@ export default function SellerPage() {
                 </div>
                 <p className="text-xs text-ink-soft">{t("seller_apply_terms_note")}</p>
               </div>
-            </form>
+            </form>}
           </CardBody>
         </Card>
       )}

@@ -22,7 +22,7 @@ export function SellerSection({ sellers, locale }: { sellers: Seller[]; locale: 
       <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
         {sellers.map((seller) => (
           <div key={seller.id} className="w-60 shrink-0 sm:w-auto">
-            <SellerCard seller={seller} locale={locale} />
+            <SellerCard featured seller={seller} locale={locale} />
           </div>
         ))}
       </div>

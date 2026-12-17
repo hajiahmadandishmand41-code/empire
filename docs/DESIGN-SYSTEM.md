@@ -1,88 +1,50 @@
-# Design system
+# Empire storefront design system
 
-The storefront, the seller desk and the admin panel are one product, so they
-share one visual language. This page is the reference for changing it; the code
-it describes lives in `storefront/src/app/globals.css` and
-`storefront/src/components/ui/`.
+This guide covers the Next.js storefront and the Empire desks that use its components. The independent Vite dashboards keep their own design systems. The sources of truth are `storefront/src/app/globals.css`, `src/components/ui/` and `src/components/home/hero.module.css` in the storefront app.
 
-## The idea
+## Identity and typography
 
-Empire prints on paper. The page is a warm off-white sheet, contents are
-separated by hairlines rather than boxes, and the typography carries the
-hierarchy: a small tracked eyebrow, a large tight headline, then quiet body text.
-Navy and jade stay the brand — navy in the footer and primary actions, jade for
-accents and rules — but they are ink on paper rather than panels of colour.
+The mark combines a crown and a folded parcel. Use `layout/brand.tsx` for both light and dark backgrounds. The wordmark reads **Empire** in either direction. The artwork for the homepage takes its colours from Afghan rugs, glazed ceramics, brass and dried fruit. Keep campaign text live, not baked into the photo.
 
-Nothing is decorated for its own sake: no drop shadows except a soft lift on
-hover, no gradients except one warm wash behind the hero, no icon without a
-label.
+Manrope and Vazirmatn are self-hosted variable fonts. Retain the fallback chain for mixed Latin/Dari lines. Use `.shop-title` for shopping page titles and `.display-title` and `.eyebrow` on working pages such as account and staff screens. Do not tighten or space out joined Arabic letters. Use `bdi`, `dir="ltr"` or `.num` for prices, phone numbers, quantities, SKUs and order references embedded in RTL text.
 
-## Tokens
+## Tailwind tokens
 
-Declared once in `@theme` (Tailwind 4 — there is no `tailwind.config.*`):
-
-| Token | Value | Used for |
+| Token | Value | Purpose |
 |---|---|---|
-| `--color-paper` | `#faf7f1` | the page |
-| `--color-paper-deep` | `#f2ede2` | recessed areas, image backings, hover fills |
-| `--color-line` | `#e7e0d2` | every hairline border, usually at `/70`–`/90` |
-| `--color-ink` | `#121a26` | headings, primary buttons, the utility ribbon |
-| `--color-ink-soft` | `#4b5566` | body copy, secondary labels |
-| `--shadow-card`, `--shadow-lift` | — | rest state / hover and overlays |
+| `paper` / `paper-deep` | `#fff` / `#f4f6f6` | Background and recessed search or image areas |
+| `line` | `#e4e8e7` | Lightweight separators and card edges |
+| `ink` / `ink-soft` | `#192525` / `#52605f` | Headings and supporting text |
+| `jade-700` | `#006d59` | Primary actions, active selections and prices |
+| `jade-900` / `jade-950` | `#03453b` / `#062f2a` | Utility ribbon, trade calls to action and footer |
+| `sale` / `copper` | `#cc3e28` / `#985124` | Offer labels and warm editorial accents |
 
-Brand ramps (`navy-*`, `jade-*`, `saffron-*`) are unchanged; they are the inks,
-not the paper. `saffron` is reserved for money-adjacent emphasis (offers,
-awaiting-review) and `red-*` for refusals.
-
-### Rules
-
-- Text on paper is `text-ink` or `text-ink-soft`. `text-gray-500` against
-  `bg-paper` is unreadable and should not appear.
-- Separate with `border-line`, not with a background change.
-- A card is `rounded-3xl border border-line/90 bg-white shadow-card`; nested
-  cards use `tone="quiet"` so lifts never stack.
-- Use `tabular`-friendly figures (`num` class) for every amount, count and date.
-
-## Primitives
-
-| Component | Use |
-|---|---|
-| `ui/card.tsx` | `Card` + `CardHeader` / `CardBody` / `CardFooter`, and `DataRow` for label/value pairs |
-| `ui/page-header.tsx` | `PageHeader`: eyebrow, display title, one-sentence purpose, actions, sibling navigation pills |
-| `ui/stat.tsx` | `Stat` / `StatGrid` for a single labelled figure — never a chart |
-| `ui/button.tsx` | pill actions; `primary` (ink), `accent` (jade), `outline`, `ghost`, `danger`, `onDark` |
-| `ui/badge.tsx` | status pills; `tone` comes from the value, so a status reads the same everywhere |
-| `ui/states.tsx` | `EmptyState` (designed, not leftover text), `ErrorState`, `InlineNotice` |
-| `ui/field.tsx` | `TextInput`, `Select`, `TextArea`, `Checkbox` — label, hint and error are one unit |
-
-Editorial classes, applied directly:
-
-- `.eyebrow` — tracked small caps with a jade rule; the line above a title.
-- `.display-title` — tight display type for `<h1>` on a working page.
-- `.rule-fade` — a hairline that fades out; mirrors under `[dir="rtl"]`.
-- `.surface-warm` — the single permitted gradient, for a card that should read
-  "premium" (staff login, checkout summary).
+Use the navy and saffron ramps for secondary/status treatments. Pair colour with meaningful text or an icon, especially for unavailable items and errors. Keep cards quiet: a `rounded-2xl` surface, a hairline and at most a subtle lift. Reserve strong shadows for menus and dialogs.
 
 ## Layout
 
-- Page shell: `mx-auto w-full max-w-* px-4 py-10 sm:px-6` (panels) or
-  `max-w-7xl` (storefront).
-- The header is a paper bar with a thin ink ribbon above it; the footer is the
-  one deep navy surface. Both are sticky-safe: the header is `bg-paper/90` with
-  `backdrop-blur-md` so content never shows through mid-scroll.
-- Spacing rhythm: 4 / 6 / 8 / 12 / 16 (`gap-4`, `space-y-8`, `py-10`).
+- `.shop-shell` aligns the header, content and footer. Below 640 px the margins are 1 rem. From 640 px use 92% of the viewport, capped at 86 rem. Prefer logical inline utilities such as `ps-`, `me-`, `start-` and `text-end`.
+- The utility strip scrolls away. Search and navigation stay in the sticky header. Below 1024 px provide the menu sheet and a bottom navigation bar with safe-area padding. On product pages below 768 px, `.product-actions` replaces that bar with a cart link, quantity and add action. Do not duplicate form controls for different viewports.
+- `ProductGrid` uses two columns on phones, three at `md` and four at `xl`. Cards also respond to **their own** container so prices and buttons fit beside a filter panel. `ProductSection` uses native horizontal scrolling, snap points and direction-aware arrows.
+- `Hero` uses high-priority WebP artwork and one translated heading. Manual arrows, dots and horizontal swipes change slides. Do not autoplay. Only unlettered campaign art may mirror for English; do not flip or stretch merchant photos. `ShopCover` is the smaller treatment for collection and trade pages.
+- The catalogue URL is the applied filter state. Desktop refinements can apply immediately. Keep mobile edits inside the sheet until submission. Preserve the original search, seller, sort and repeated option values on unrelated changes.
 
-## Writing
+## Reusable components
 
-Copy is part of the design. A screen says what it is for in one sentence under
-the title, an empty state says what will appear there and offers the next step,
-and an error says what happened and what to do. Persian copy is written as
-Persian prose, not a transliteration of the English string.
+| Component | Use |
+|---|---|
+| `ui/card`, `ui/page-header`, `ui/stat`, `ui/badge` | Working screens, labelled values, status and navigation |
+| `ui/button` | `Button` for actions, `ButtonLink` for navigation; provide a busy label for long operations |
+| `ui/field` | `TextInput`, `Select`, `TextArea`, `Checkbox`; keep labels, hints and errors connected |
+| `ui/sheet`, `ui/tabs` | Native modal focus containment, Escape and focus return; keyboard-selectable tab panels |
+| `ui/states`, `ui/skeleton`, `error-notice` | Distinguish loading, an empty selection, a missing record and an unreachable service |
+| `product-card`, `product/gallery`, `product/save-button` | Matching photography, quick add for single choices, variant-specific saves and a full-size gallery |
+| `ui/price`, `checkout/summary` | Localized prices and Store totals. A missing delivery quote is not free shipping. |
 
-## When adding a screen
+## Review checklist
 
-1. Start from `PageHeader` and one `Card`; resist inventing a new heading shape.
-2. Reach for `Stat`, `DataRow`, `Badge`, `EmptyState` before writing markup.
-3. Check it at 320 px, at 44 px touch targets, and in both directions (`dir`
-   flips nearly everything; `flipRtl` on directional icons).
-4. If it needs a new colour, add a token to `@theme` — not a raw hex.
+1. Check the page at 320 px, at tablet and desktop breakpoints, and in both reading directions. Use the shared 44 px control height for primary touch actions. Allow long names and amounts to wrap.
+2. Navigate by keyboard from the skip link. Check focus rings, modal return, arrow keys, status announcements, and visibility above the mobile bar. Respect reduced motion.
+3. Set `sizes` on responsive images. Reserve space while loading. Keep above-the-fold imagery eager and defer later shelves. Show a neutral fallback for missing media, not a different product.
+4. Only display trusted Store values for stock, prices, seller details, shipping and totals. A saved price is a snapshot. Keep preview records out of the connected store.
+5. Write both locale messages. Run the [frontend checks](TESTING.md#frontend-storefront) and verify the real API journey separately.

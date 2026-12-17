@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/ui/breadcrumbs";
 import { Card, DataRow } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { ShopCover } from "@/components/ui/shop-cover";
+import { formatCount } from "@/lib/numbers";
 import { EmptyState } from "@/components/ui/states";
 import { Icon, type IconName } from "@/components/ui/icons";
+import { Pagination, pageNumber } from "@/components/ui/pagination";
 import { ProductGrid } from "@/components/product/product-grid";
 import { JsonLd, absoluteUrl, buildMetadata } from "@/lib/seo";
 import { currentLocale } from "@/lib/locale-server";
 import { translator } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
-import { listProducts, uniqueProducts, type Product } from "@/lib/api";
+import { SpreeApiError, listCollectionProducts, uniqueProducts, type Product } from "@/lib/api";
 
 /** Optional curated collection. Wholesale is a programme, not only a product
  * set, so this page still renders its full explanation when the collection is
@@ -31,15 +34,21 @@ export async function generateMetadata() {
  * endpoint (those live only under `/api/v3/admin/price_lists`), so inventing one
  * here would publish prices the checkout would not honour.
  */
-export default async function WholesalePage() {
+export default async function WholesalePage({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
+  const page = pageNumber((await searchParams).page);
   const locale = await currentLocale();
   const t = translator(locale);
 
   let products: Product[] = [];
+  let pages = 1;
+  let failed = false;
   try {
-    products = uniqueProducts((await listProducts({ collectionPermalink: WHOLESALE_COLLECTION, limit: 12, sort: "best_selling", expand: "variants,seller" })).data);
-  } catch {
-    products = [];
+    const result = await listCollectionProducts(WHOLESALE_COLLECTION, 12, locale, page);
+    products = uniqueProducts(result.data);
+    pages = result.meta.pages;
+  } catch (cause) {
+    // Not publishing this optional collection is different from an outage.
+    failed = !(cause instanceof SpreeApiError && cause.status === 404);
   }
 
   const pillars: { icon: IconName; title: string; body: string }[] = [
@@ -67,30 +76,40 @@ export default async function WholesalePage() {
         areaServed: { "@type": "Country", name: "Afghanistan" },
       }} />
 
-      {/* ------------------------------------------------------------- hero */}
-      <section className="relative overflow-hidden bg-navy-950">
-        <span aria-hidden="true" className="absolute inset-0 bg-linear-to-br from-navy-900 via-navy-950 to-jade-950" />
-        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <div className="max-w-3xl">
-            <Badge tone="saffron" icon={<Icon name="package" className="h-3 w-3" />}>{t("nav_wholesale")}</Badge>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">{t("wholesale_title")}</h1>
-            <p className="mt-4 text-base leading-8 text-navy-100 sm:text-lg">{t("wholesale_subtitle")}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/rfq" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-saffron-400 px-6 text-sm font-bold text-ink transition-colors hover:bg-saffron-300">
-                <Icon name="quote" className="h-4 w-4" />
-                {t("rfq_banner_cta")}
-              </Link>
-              <Link href="/products" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/25 px-6 text-sm font-bold text-white transition-colors hover:bg-white/10">
-                <Icon name="grid" className="h-4 w-4" />
-                {t("catalog_title")}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div className="shop-shell pt-5 sm:pt-7">
+        <Breadcrumbs items={crumbs} className="mb-5" />
+        <ShopCover title={t("wholesale_title")} image="/shop/harvest.webp" body={t("wholesale_subtitle")}>
+          <ButtonLink href="/rfq" variant="onDark" iconStart={<Icon name="quote" />}>{t("rfq_banner_cta")}</ButtonLink>
+          <Link href="/products" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/50 px-4 text-sm font-bold text-white hover:bg-white/10">
+            <Icon name="grid" className="size-4" />{t("catalog_title")}
+          </Link>
+        </ShopCover>
 
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <Breadcrumbs items={crumbs} className="mb-8" />
+        {/* ------------------------------------------------- curated products */}
+        <section aria-labelledby="wholesale-products" className="mb-10">
+          <h2 id="wholesale-products" className="mb-4 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+            {t("wholesale_products_title")}
+          </h2>
+          {failed ? (
+            <EmptyState icon="alert" title={t("error_title")} message={t("error_body")} actionHref="/wholesale" actionLabel={t("retry")} />
+          ) : products.length ? (
+            <>
+              <ProductGrid products={products} heading="h3" />
+              <Pagination page={page} totalPages={pages} base="/wholesale" locale={locale}
+                prevLabel={t("pagination_prev")} nextLabel={t("pagination_next")} />
+            </>
+          ) : (
+            <EmptyState
+              icon="package"
+              title={t("wholesale_products_empty")}
+              message={t("wholesale_products_empty_body")}
+              actionHref="/rfq"
+              actionLabel={t("rfq_banner_cta")}
+              secondaryHref="/products"
+              secondaryLabel={t("catalog_title")}
+            />
+          )}
+        </section>
 
         {/* ---------------------------------------------------------- pillars */}
         <section aria-labelledby="wholesale-pillars" className="mb-12">
@@ -119,15 +138,15 @@ export default async function WholesalePage() {
             <ol className="space-y-5 px-5 py-5">
               {steps.map((step, index) => (
                 <li key={step} className="flex gap-4">
-                  <span className="num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy-900 text-sm font-bold text-white">
-                    {index + 1}
+                  <span className="num flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-jade-700 text-sm font-bold text-white">
+                    {formatCount(index + 1, locale)}
                   </span>
                   <p className="pt-1 text-sm leading-7 text-gray-700">{step}</p>
                 </li>
               ))}
             </ol>
             <div className="border-t border-line/60 px-5 py-4">
-              <Link href="/rfq" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 text-sm font-bold text-white transition-colors hover:bg-navy-800">
+              <Link href="/rfq" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-jade-700 px-5 text-sm font-bold text-white transition-colors hover:bg-jade-800">
                 <Icon name="quote" className="h-4 w-4" />
                 {t("nav_rfq")}
               </Link>
@@ -136,34 +155,14 @@ export default async function WholesalePage() {
 
           <Card>
             <h2 className="border-b border-line/60 px-4 py-3 text-sm font-bold text-ink">{t("wholesale_rules_title")}</h2>
-            <div className="px-4 py-2">
+            <dl className="px-4 py-2">
               <DataRow label={t("wholesale_rule_moq")} value={t("wholesale_rule_moq_value")} />
               <DataRow label={t("wholesale_rule_multiple")} value={t("wholesale_rule_multiple_value")} />
               <DataRow label={t("wholesale_rule_carton")} value={t("wholesale_rule_carton_value")} />
               <DataRow label={t("wholesale_rule_payment")} value={t("wholesale_rule_payment_value")} />
-            </div>
+            </dl>
             <p className="border-t border-line/60 px-4 py-3 text-xs leading-6 text-ink-soft">{t("wholesale_rules_note")}</p>
           </Card>
-        </section>
-
-        {/* ------------------------------------------------- curated products */}
-        <section aria-labelledby="wholesale-products">
-          <h2 id="wholesale-products" className="mb-4 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
-            {t("wholesale_products_title")}
-          </h2>
-          {products.length ? (
-            <ProductGrid products={products} />
-          ) : (
-            <EmptyState
-              icon="package"
-              title={t("wholesale_products_empty")}
-              message={t("wholesale_products_empty_body")}
-              actionHref="/rfq"
-              actionLabel={t("rfq_banner_cta")}
-              secondaryHref="/products"
-              secondaryLabel={t("catalog_title")}
-            />
-          )}
         </section>
       </div>
     </>

@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/numbers";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -5,7 +6,7 @@ import { Breadcrumbs, breadcrumbJsonLd } from "@/components/ui/breadcrumbs";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
-import { Pagination } from "@/components/ui/pagination";
+import { Pagination, pageNumber } from "@/components/ui/pagination";
 import { ProductGrid } from "@/components/product/product-grid";
 import { Icon } from "@/components/ui/icons";
 import { JsonLd, absoluteUrl, buildMetadata } from "@/lib/seo";
@@ -16,19 +17,12 @@ import { SpreeApiError, getSeller, listProducts, sameOriginMedia, uniqueProducts
 
 const PAGE_SIZE = 12;
 
-type Query = Record<string, string | string[] | undefined>;
-const one = (params: Query, key: string) => {
-  const value = params[key];
-  const text = (Array.isArray(value) ? value[0] : value)?.trim();
-  return text || undefined;
-};
-
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const locale = await currentLocale();
   const t = translator(locale);
   try {
-    const seller = await getSeller(slug);
+    const seller = await getSeller(slug, locale);
     return buildMetadata({
       locale,
       title: seller.name,
@@ -48,15 +42,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
  * only what the seller marked storefront-visible, so private company details
  * never reach this page even if they exist in the database.
  */
-export default async function VendorPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Query> }) {
+export default async function VendorPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ page?: string | string[] }> }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const locale = await currentLocale();
   const t = translator(locale);
-  const page = Math.max(1, Number(one(query, "page") ?? "1") || 1);
+  const page = pageNumber(query.page);
 
   let seller: Seller;
   try {
-    seller = await getSeller(slug);
+    seller = await getSeller(slug, locale);
   } catch (cause) {
     if (cause instanceof SpreeApiError && cause.status === 404) notFound();
     throw cause;
@@ -65,15 +59,16 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
   let products: Product[] = [];
   let total = 0;
   let pages = 1;
+  let failed = false;
   try {
     // `seller_id` is a documented filter attribute, so this needs no backend
     // change and no client-side filtering of an unrelated page of results.
-    const result = await listProducts({ seller: seller.id, page, limit: PAGE_SIZE, sort: "best_selling", expand: "variants,seller" });
+    const result = await listProducts({ seller: seller.id, page, limit: PAGE_SIZE, sort: "best_selling", expand: "variants,seller" }, { locale });
     products = uniqueProducts(result.data);
     total = result.meta.count;
     pages = result.meta.pages;
   } catch {
-    products = [];
+    failed = true;
   }
 
   const cover = sameOriginMedia(seller.cover_photo_url);
@@ -100,24 +95,24 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
       }} />
 
       {/* ------------------------------------------------------- cover + head */}
-      <div className="relative h-40 w-full overflow-hidden bg-navy-900 sm:h-56">
+      <div className="shop-shell relative mt-5 h-40 overflow-hidden rounded-2xl bg-jade-950 sm:mt-7 sm:h-56 sm:rounded-3xl">
         {cover ? (
-          <Image src={cover} alt={t("vendor_cover_alt")} fill priority sizes="100vw" className="object-cover" />
+          <Image src={cover} alt={t("vendor_cover_alt")} fill loading="eager" sizes="100vw" className="object-cover object-[center_58%]" />
         ) : (
-          <span aria-hidden="true" className="absolute inset-0 bg-linear-to-br from-navy-800 via-navy-900 to-jade-950" />
+          <span aria-hidden="true" className="absolute inset-0 bg-[url('/shop/weave-line.svg')] opacity-25" />
         )}
-        <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-navy-950/80 to-transparent" />
+        <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-jade-950/70 to-transparent" />
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="-mt-12 sm:-mt-14">
+      <div className="shop-shell">
+        <div className="relative mx-3 -mt-12 sm:mx-6 sm:-mt-14">
           <Card className="overflow-hidden">
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:p-6">
               <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-paper-deep shadow-raised sm:h-24 sm:w-24">
                 {logo ? (
                   <Image src={logo} alt={t("vendor_logo_alt")} fill sizes="96px" className="object-cover" />
                 ) : (
-                  <Icon name="store" className="h-9 w-9 text-navy-400" />
+                  <Icon name="store" className="h-9 w-9 text-jade-700" />
                 )}
               </span>
 
@@ -129,13 +124,13 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
                 {seller.about ? (
                   <p className="mt-2 max-w-3xl whitespace-pre-line text-sm leading-7 text-ink-soft">{seller.about}</p>
                 ) : null}
-                <p className="num mt-3 text-xs text-ink-soft">{t("vendors_count", { count: total })}</p>
+                {!failed ? <p className="mt-3 text-sm text-ink-soft">{t("results_count", { count: formatCount(total, locale) })}</p> : null}
               </div>
 
               <div className="flex shrink-0 flex-col gap-2 sm:items-end">
                 <Link
                   href={`/products?seller=${encodeURIComponent(seller.id)}`}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 text-sm font-bold text-white transition-colors hover:bg-navy-800"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-jade-700 px-4 text-sm font-bold text-white transition-colors hover:bg-jade-800"
                 >
                   <Icon name="grid" className="h-4 w-4" />
                   {t("vendor_products_title")}
@@ -147,21 +142,22 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
 
         <Breadcrumbs items={crumbs} className="mt-5" />
 
-        <div className="mt-6 grid gap-8 pb-12 lg:grid-cols-[1fr_20rem] lg:items-start">
+        <div className="mt-6 grid gap-8 pb-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
           {/* ------------------------------------------------------ products */}
           <section aria-labelledby="vendor-products">
             <h2 id="vendor-products" className="mb-4 text-lg font-extrabold tracking-tight text-ink">
               {t("vendor_products_title")}
             </h2>
-            {products.length ? (
+            {failed ? (
+              <EmptyState icon="alert" title={t("error_title")} message={t("error_body")} actionHref={`/vendors/${seller.slug || seller.id}`} actionLabel={t("retry")} />
+            ) : products.length ? (
               <>
-                <ProductGrid products={products} />
+                <ProductGrid products={products} heading="h3" />
                 <Pagination
                   page={page}
                   totalPages={pages}
                   locale={locale}
                   base={`/vendors/${seller.slug || seller.id}`}
-                  searchParams={{ page: one(query, "page") }}
                   prevLabel={t("pagination_prev")}
                   nextLabel={t("pagination_next")}
                 />
@@ -179,7 +175,7 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
           </section>
 
           {/* ------------------------------------------- company info + terms */}
-          <aside className="space-y-4 lg:sticky lg:top-32">
+          <aside className="space-y-4 lg:sticky lg:top-36">
             {fields.length ? (
               <Card>
                 <h2 className="flex items-center gap-2 border-b border-line/60 px-4 py-3 text-sm font-bold text-ink">

@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/vazirmatn";
 import "./globals.css";
 import { CartProvider } from "@/components/cart-context";
 import { WishlistProvider } from "@/components/wishlist-context";
@@ -19,10 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** Theme colour matches the page's paper wash, so the browser chrome on
- * mid-range Android devices does not flash a different shade above it. */
 export const viewport: Viewport = {
-  themeColor: "#faf7f1",
+  themeColor: "#03453b",
   width: "device-width",
   initialScale: 1,
 };

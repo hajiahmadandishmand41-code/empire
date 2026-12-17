@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { resetPassword } from "@/lib/api";
+import { storePreview } from "@/lib/store-mode";
 import { useLocale } from "@/components/locale-provider";
 import { ErrorNotice } from "@/components/error-notice";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,8 @@ export default function ResetPasswordPage() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (storePreview) return;
+
     if (password !== confirmation) { setError(t("passwords_do_not_match")); return; }
     setBusy(true); setError(null);
     try { await resetPassword(token, password, confirmation); setDone(true); }
@@ -50,7 +53,7 @@ export default function ResetPasswordPage() {
 
       <Card tone="warm">
         <CardBody className="space-y-4">
-          {done ? (
+          {storePreview ? <InlineNotice tone="warning">{t("preview_account")}</InlineNotice> : done ? (
             <>
               <InlineNotice tone="jade" testId="reset-success" title={t("reset_success")}>
                 {t("login")}

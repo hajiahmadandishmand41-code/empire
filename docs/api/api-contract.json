@@ -14,6 +14,66 @@
     ],
     [
       "store",
+      "get",
+      "/api/v3/store/products/filters"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/categories"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/categories/{id}"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/collections"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/collections/{id}"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/collections/{collection_id}/products"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/sellers"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/sellers/{id}"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/policies"
+    ],
+    [
+      "store",
+      "get",
+      "/api/v3/store/policies/{id}"
+    ],
+    [
+      "store",
+      "post",
+      "/api/v3/store/carts/{cart_id}/discount_codes"
+    ],
+    [
+      "store",
+      "delete",
+      "/api/v3/store/carts/{cart_id}/discount_codes/{id}"
+    ],
+    [
+      "store",
       "post",
       "/api/v3/store/carts"
     ],

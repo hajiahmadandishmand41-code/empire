@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { requestPasswordReset } from "@/lib/api";
+import { storePreview } from "@/lib/store-mode";
 import { useLocale } from "@/components/locale-provider";
 import { ErrorNotice } from "@/components/error-notice";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,9 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
 
   async function submit(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setError(null);
+    event.preventDefault();
+    if (storePreview) return;
+    setBusy(true); setError(null);
     try { await requestPasswordReset(email.trim()); setSent(true); }
     catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
@@ -39,7 +42,7 @@ export default function ForgotPasswordPage() {
 
       <Card tone="warm">
         <CardBody className="space-y-4">
-          {sent ? (
+          {storePreview ? <InlineNotice tone="warning">{t("preview_account")}</InlineNotice> : sent ? (
             <InlineNotice tone="jade" testId="reset-sent">
               {t("reset_sent")}
             </InlineNotice>

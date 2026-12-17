@@ -1,0 +1,146 @@
+/* The photo bleeds into the copy area. Keep all lettering live and mirror the
+   unlettered artwork (never a merchant product photograph) for English. */
+.banner {
+  --canvas: #f6eedd;
+  --heading: #123e33;
+  --label: var(--color-copper);
+  --body: #534b3d;
+  --dot: var(--color-jade-700);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--canvas);
+  color: var(--heading);
+  touch-action: pan-y pinch-zoom;
+}
+.banner[data-scene="sound"] {
+  --canvas: #001d20;
+  --label: var(--color-jade-200);
+  --heading: white;
+  --body: #c5e2e1;
+  --dot: var(--color-jade-300);
+}
+.banner[data-scene="harvest"] {
+  --canvas: #ffe6c6;
+  --heading: #55301b;
+  --body: #664730;
+}
+.artwork {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 65%;
+  mask-image: linear-gradient(90deg, black 78%, transparent 100%);
+}
+.artwork img { object-fit: cover; object-position: 50% 59%; }
+.banner[data-scene="sound"] .artwork img { object-position: 28% center; }
+.banner[data-scene="harvest"] .artwork { mask-image: linear-gradient(90deg, black 63%, transparent 99%); }
+.pattern {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 15%;
+  background: url('/shop/weave-line.svg') right center / 6.75rem;
+  opacity: 0.28;
+  mask-image: linear-gradient(270deg, black, transparent 98%);
+}
+.banner[data-scene="sound"] .pattern { opacity: 0.16; filter: grayscale(1) brightness(2); }
+:global([dir="ltr"]) .artwork, :global([dir="ltr"]) .pattern { transform: scaleX(-1); }
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 48%;
+  min-height: clamp(19rem, 25.5vw, 24.5rem);
+  padding-block: 2rem 2.4rem;
+  padding-inline-start: 7%;
+  text-wrap: balance;
+}
+.copy h1 {
+  margin-block: .65rem .55rem;
+  font-weight: 900;
+  line-height: 1.35;
+  font-size: clamp(2.25rem, 3.85vw, 3.75rem);
+}
+.copy p {
+  color: var(--body);
+  font-size: clamp(.875rem, 1.22vw, 1.2rem);
+  line-height: 1.9;
+  font-weight: 500;
+}
+:global([dir="ltr"]) .copy h1 {
+  margin-block: .7rem .85rem;
+  font-size: clamp(1.75rem, 3.35vw, 3.35rem);
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+:global([dir="ltr"]) .copy p { font-size: clamp(.875rem, 1.14vw, 1.1rem); line-height: 1.55; }
+.label {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: var(--label);
+  font-weight: 750;
+  font-size: clamp(.8rem, 1.04vw, 1rem);
+}
+:global([dir="ltr"]) .label { letter-spacing: .12em; font-size: .75rem; text-transform: uppercase; }
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 2.45rem;
+  aspect-ratio: 1;
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: var(--shadow-raised);
+  border-radius: 100%;
+  transition: background .2s, color .2s;
+}
+.arrow:hover { background: var(--color-jade-700); color: white; }
+.dot { display: grid; min-height: 2.25rem; min-width: 1.5rem; place-items: center; border-radius: .5rem; }
+.dot::before {
+  display: block;
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  border-radius: 1rem;
+  background: var(--dot);
+  opacity: .32;
+  transition: width .2s ease, opacity .2s ease;
+}
+.dot[aria-current="true"]::before { opacity: 1; width: 1.65rem; }
+@media (min-width: 640px) and (max-width: 950px) {
+  .copy { min-height: 17rem; padding-inline-start: 5%; }
+  .copy h1 { font-size: 3.95vw; }
+  .artwork { width: 61%; }
+  .artwork img { object-position: 62% center; }
+  .copy p { font-size: .825rem; }
+}
+@media (min-width: 960px) and (max-height: 820px) {
+  .copy { min-height: clamp(17.5rem, 24vw, 21rem); }
+}
+@media (max-width: 639px) {
+  .banner { border-radius: 1rem; }
+  .copy { min-height: 0; width: 100%; padding: 1.35rem 1.4rem clamp(9.3rem, 43vw, 13rem); }
+  .copy h1, :global([dir="ltr"]) .copy h1 { font-size: clamp(1.6rem, 7.3vw, 2.25rem); margin-block: .25rem; }
+  :global([dir="ltr"]) .copy h1 { font-size: 1.55rem; }
+  .copy p, :global([dir="ltr"]) .copy p { font-size: .8125rem; }
+  .banner[data-scene="sound"] { --dot: var(--color-jade-700); }
+  .label { font-size: .75rem; gap: .375rem; }
+  .pattern { inset-block-end: 25%; width: 30%; background-size: 4.5rem; }
+  .artwork, .banner[data-scene="harvest"] .artwork {
+    inset-block: auto 0;
+    width: 113%;
+    height: clamp(11.5rem, 55vw, 17rem);
+    mask-image: linear-gradient(0deg, black 70%, transparent 100%);
+  }
+  .artwork img { object-position: 45% 58%; }
+  .banner[data-scene="sound"] .artwork { width: 95%; height: 48%; }
+  .banner[data-scene="sound"] .artwork img { object-position: left; object-fit: contain; }
+  .banner[data-scene="harvest"] .artwork { width: 100%; }
+  .arrow { width: 2.25rem; }
+  .dot { min-height: 1.7rem; min-width: 1.5rem; }
+}

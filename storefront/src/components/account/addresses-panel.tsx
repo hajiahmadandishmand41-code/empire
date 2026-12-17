@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createAddress, deleteAddress, updateAddress, type Address, type Province } from "@/lib/api";
 import { useLocale } from "@/components/locale-provider";
+import { preferredProvince } from "@/lib/destination";
 import { AddressFields, emptyAddress } from "@/components/address-fields";
 import { ErrorNotice } from "@/components/error-notice";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +32,7 @@ export function AddressesPanel({
 
   const openNew = () => {
     setEditingId(null);
-    setDraft({ ...emptyAddress });
+    setDraft({ ...emptyAddress, state_name: preferredProvince(provinces)?.name ?? "" });
     setError(null);
     setNotice(null);
   };

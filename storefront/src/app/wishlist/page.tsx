@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/ui/icons";
 import { useLocale } from "@/components/locale-provider";
 import { WishlistPanel } from "@/components/wishlist-panel";
 
@@ -13,10 +14,9 @@ export default function WishlistPage() {
   const { t } = useLocale();
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="shop-shell max-w-5xl space-y-6 pt-6 sm:pt-9">
       <header>
-        <p className="eyebrow">{t("my_account")}</p>
-        <h1 className="display-title mt-2 text-3xl sm:text-4xl">{t("wishlist_title")}</h1>
+        <h1 className="shop-title flex items-center gap-3"><Icon name="heart" className="size-7 text-jade-700" />{t("wishlist_title")}</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">{t("wishlist_subtitle")}</p>
       </header>
 

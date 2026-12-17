@@ -8,6 +8,10 @@
  * - IDs are prefixed strings (`prod_…`), never database integers.
  * - A failed response always throws; it is never turned into an empty success.
  */
+import { DEFAULT_LOCALE, type Locale } from "./i18n";
+import { discountPercent } from "./numbers";
+import { preview, storePreview } from "./store-mode";
+
 export type JsonMap = Record<string, unknown>;
 
 /* ------------------------------------------------------------------ types */
@@ -368,7 +372,8 @@ export interface Rfq {
   expires_at?: string | null;
   created_at?: string;
 }
-export interface Province { id: number; code: string; name: string; districts: { id: number; name: string }[] }
+export interface Locality { id: number; name: string; name_dari?: string; name_english?: string }
+export interface Province extends Locality { code: string; districts: Locality[] }
 
 export interface WishlistItem { id: string; variant_id: string; product_id: string; quantity: number; variant?: Variant; product?: Product }
 export interface Wishlist { id: string; name: string; token?: string; is_default?: boolean; is_private?: boolean; items?: WishlistItem[] }
@@ -432,7 +437,7 @@ function baseUrl(): string {
 }
 
 function session(): { token: string; refresh_token: string } | null {
-  if (typeof window === "undefined") return null;
+  if (storePreview || typeof window === "undefined") return null;
   try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
 }
 
@@ -443,7 +448,7 @@ function saveSession(result: AuthResult): void {
 }
 
 export function storedCart(): { id: string; token: string } | null {
-  if (typeof window === "undefined") return null;
+  if (storePreview || typeof window === "undefined") return null;
   try { return JSON.parse(localStorage.getItem(CART_KEY) || "null"); } catch { return null; }
 }
 function saveCart(cart: Cart): Cart {
@@ -468,7 +473,14 @@ async function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
+/** Server components pass their request locale explicitly. The browser can
+ * read it from the document even when third-party cookies are blocked. */
+function browserLocale(): Locale {
+  return typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : DEFAULT_LOCALE;
+}
+
 interface RequestOptions {
+  locale?: Locale;
   method?: string;
   body?: unknown;
   noRetry?: boolean;
@@ -488,10 +500,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     "Content-Type": "application/json",
     "X-Spree-Api-Key": publicKey(),
   };
-  if (typeof window !== "undefined") {
-    const locale = document.cookie.split("; ").find((row) => row.startsWith("empire_locale="))?.split("=")[1] || "fa-AF";
-    headers["X-Spree-Locale"] = locale === "en" ? "en" : "fa";
-  }
+  headers["X-Spree-Locale"] = (options.locale ?? browserLocale()) === "en" ? "en" : "fa";
   const token = !options.noAuth && session()?.token;
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.cartToken) headers["X-Spree-Token"] = options.cartToken;
@@ -588,7 +597,8 @@ export function uniqueProducts(products: Product[]): Product[] {
   return products.filter((product) => (seen.has(product.id) ? false : (seen.add(product.id), true)));
 }
 
-export async function listProducts(filters: ProductQuery = {}, options: { signal?: AbortSignal } = {}): Promise<Paginated<Product>> {
+export async function listProducts(filters: ProductQuery = {}, options: { locale?: Locale; signal?: AbortSignal } = {}): Promise<Paginated<Product>> {
+  if (preview) return (await preview.catalog(options.locale ?? browserLocale())).list(filters);
   return request(withQuery(`${STORE}/products`, {
     page: filters.page,
     limit: filters.limit,
@@ -603,34 +613,52 @@ export async function listProducts(filters: ProductQuery = {}, options: { signal
     "q[in_stock]": filters.inStock === true ? true : undefined,
     "q[with_option_value_ids][]": filters.optionValues,
     expand: filters.expand,
-  }), { signal: options.signal });
+  }), { signal: options.signal, locale: options.locale });
 }
 
-export async function getProduct(idOrSlug: string, expand = "variants,seller,media,categories,option_types"): Promise<Product> {
-  return request(`${STORE}/products/${encodeURIComponent(idOrSlug)}?expand=${encodeURIComponent(expand)}`);
+export async function getProduct(idOrSlug: string, expand = "variants,seller,seller.policies,media,categories,option_types", locale?: Locale): Promise<Product> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).product(idOrSlug);
+  return request(`${STORE}/products/${encodeURIComponent(idOrSlug)}?expand=${encodeURIComponent(expand)}`, { locale });
 }
 
-export async function listCategories(limit = 100): Promise<Paginated<Category>> {
-  return request(withQuery(`${STORE}/categories`, { limit }), { revalidate: REFERENCE_REVALIDATE });
+export async function listCategories(limit = 100, locale?: Locale): Promise<Paginated<Category>> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).categories(limit);
+  return request(withQuery(`${STORE}/categories`, { limit }), { locale, revalidate: REFERENCE_REVALIDATE });
 }
 
-export async function getCategory(idOrPermalink: string): Promise<Category> {
-  return request(`${STORE}/categories/${encodeURIComponent(idOrPermalink)}`);
+export async function getCategory(idOrPermalink: string, locale?: Locale): Promise<Category> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).category(idOrPermalink);
+  return request(`${STORE}/categories/${encodeURIComponent(idOrPermalink)}`, { locale });
 }
 
 /** Root categories only — the top-level navigation the home page needs. */
-export async function listRootCategories(limit = 24): Promise<Category[]> {
-  const result = await listCategories(limit);
+export async function listRootCategories(limit = 24, locale?: Locale): Promise<Category[]> {
+  const result = await listCategories(limit, locale);
   const roots = result.data.filter((category) => category.is_root || !category.parent_id || category.depth === 0);
   return (roots.length ? roots : result.data).slice(0, limit);
 }
 
-export async function listCollections(limit = 24): Promise<Paginated<Collection>> {
-  return request(withQuery(`${STORE}/collections`, { limit }), { revalidate: REFERENCE_REVALIDATE });
+export async function listCollections(limit = 24, locale?: Locale, page = 1): Promise<Paginated<Collection>> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).collections(limit, page);
+  return request(withQuery(`${STORE}/collections`, { limit, page }), { locale, revalidate: REFERENCE_REVALIDATE });
 }
 
-export async function listCollectionProducts(collectionId: string, limit = 12): Promise<Paginated<Product>> {
-  return request(withQuery(`${STORE}/collections/${encodeURIComponent(collectionId)}/products`, { limit }));
+/** Look up a single published collection, including ones beyond page one. */
+export async function getCollection(permalink: string, locale: Locale): Promise<Collection> {
+  if (preview) return (await preview.catalog(locale)).collection(permalink);
+  return request(`${STORE}/collections/${encodeURIComponent(permalink)}`, { locale, revalidate: REFERENCE_REVALIDATE });
+}
+
+/** This listing endpoint applies the merchant's sort_order, including manual
+ * placement. A filter on the general products endpoint does not. */
+export async function listCollectionProducts(idOrPermalink: string, limit = 12, locale?: Locale, page = 1): Promise<Paginated<Product>> {
+  if (preview) {
+    const catalog = await preview.catalog(locale ?? browserLocale());
+    return catalog.list({ collection: catalog.collection(idOrPermalink).id, limit, page });
+  }
+  return request(withQuery(`${STORE}/collections/${encodeURIComponent(idOrPermalink)}/products`, {
+    limit, page, expand: "variants,seller",
+  }), { locale });
 }
 
 export async function listDeliveryMethods(): Promise<Paginated<DeliveryMethod>> {
@@ -650,29 +678,34 @@ export async function subscribeNewsletter(email: string, redirectUrl?: string): 
   });
 }
 
-export async function listPolicies(): Promise<Paginated<Policy>> {
-  return request(`${STORE}/policies`, { revalidate: REFERENCE_REVALIDATE });
+export async function listPolicies(locale?: Locale): Promise<Paginated<Policy>> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).policies;
+  return request(`${STORE}/policies`, { locale, revalidate: REFERENCE_REVALIDATE });
 }
 
-export async function getPolicy(idOrSlug: string): Promise<Policy> {
-  return request(`${STORE}/policies/${encodeURIComponent(idOrSlug)}`);
+export async function getPolicy(idOrSlug: string, locale?: Locale): Promise<Policy> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).policy(idOrSlug);
+  return request(`${STORE}/policies/${encodeURIComponent(idOrSlug)}`, { locale });
 }
 
 /** Context-aware facets with counts. Scoped by category and search so the
  * sidebar only offers refinements that can actually return results. */
-export async function listProductFilters(params: { category?: string; search?: string } = {}): Promise<ProductFilters> {
+export async function listProductFilters(params: { category?: string; seller?: string; search?: string } = {}, locale?: Locale): Promise<ProductFilters> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).filters(params);
   return request(withQuery(`${STORE}/products/filters`, {
     "category_id": params.category,
+    "q[seller_id_eq]": params.seller,
     "q[search]": params.search,
-  }), { revalidate: REFERENCE_REVALIDATE });
+  }), { locale, revalidate: REFERENCE_REVALIDATE });
 }
 
 /* ---------------------------------------------------------------- sellers */
 
-export async function listSellers(query: { page?: number; limit?: number; search?: string } = {}): Promise<Paginated<Seller>> {
+export async function listSellers(query: { page?: number; limit?: number; search?: string } = {}, locale?: Locale): Promise<Paginated<Seller>> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).sellers(query);
   return request(withQuery(`${STORE}/sellers`, {
     page: query.page, limit: query.limit, "q[search]": query.search, expand: "policies",
-  }), { revalidate: REFERENCE_REVALIDATE });
+  }), { locale, revalidate: REFERENCE_REVALIDATE });
 }
 
 /** Seller profile.
@@ -681,21 +714,29 @@ export async function listSellers(query: { page?: number; limit?: number; search
  * seller marked storefront-visible — that is the boundary between publishable
  * company/contact details and private seller data, so the storefront must not
  * widen it by guessing at other fields. */
-export async function getSeller(slugOrId: string): Promise<Seller> {
+export async function getSeller(slugOrId: string, locale?: Locale): Promise<Seller> {
+  if (preview) return (await preview.catalog(locale ?? browserLocale())).seller(slugOrId);
   return request(`${STORE}/sellers/${encodeURIComponent(slugOrId)}?expand=policies,custom_fields`, {
-    revalidate: REFERENCE_REVALIDATE,
+    locale, revalidate: REFERENCE_REVALIDATE,
   });
 }
 
 /* ------------------------------------------------------------------- cart */
 
 export async function getCart(): Promise<Cart | null> {
+  if (preview) return preview.cart(browserLocale());
   const ref = storedCart();
   if (!ref) return null;
   try {
-    return saveCart(await request<Cart>(`${STORE}/carts/${ref.id}`, { cartToken: ref.token }));
+    const value = await request<Cart>(`${STORE}/carts/${ref.id}`, { cartToken: ref.token });
+    // Never restore a reference cleared by a completed purchase or sign-out
+    // while a background refresh was in flight.
+    return storedCart()?.id === ref.id ? saveCart(value) : null;
   } catch (error) {
-    if (error instanceof SpreeApiError && error.status === 404) { clearCart(); return null; }
+    if (error instanceof SpreeApiError && error.status === 404) {
+      if (storedCart()?.id === ref.id) clearCart();
+      return null;
+    }
     throw error;
   }
 }
@@ -703,18 +744,21 @@ export async function createCart(): Promise<Cart> { return saveCart(await reques
 export async function ensureCart(): Promise<Cart> { return await getCart() || await createCart(); }
 
 export async function addToCart(variantId: string, quantity = 1): Promise<Cart> {
+  if (preview) return preview.cart(browserLocale(), { variant: variantId, add: quantity });
   const cart = await ensureCart();
   return saveCart(await request<Cart>(`${STORE}/carts/${cart.id}/items`, {
     method: "POST", body: { variant_id: variantId, quantity }, cartToken: cart.token,
   }));
 }
 export async function updateCartLineItem(lineItemId: string, quantity: number): Promise<Cart> {
+  if (preview) return preview.cart(browserLocale(), { variant: lineItemId, set: quantity });
   const cart = await ensureCart();
   return saveCart(await request<Cart>(`${STORE}/carts/${cart.id}/items/${lineItemId}`, {
     method: "PATCH", body: { quantity }, cartToken: cart.token,
   }));
 }
 export async function removeCartLineItem(lineItemId: string): Promise<Cart> {
+  if (preview) return preview.cart(browserLocale(), { variant: lineItemId, set: 0 });
   const cart = await ensureCart();
   return saveCart(await request<Cart>(`${STORE}/carts/${cart.id}/items/${lineItemId}`, {
     method: "DELETE", cartToken: cart.token,
@@ -747,7 +791,7 @@ export async function applyDiscountCode(code: string): Promise<Cart> {
 }
 export async function removeDiscountCode(id: string): Promise<Cart> {
   const cart = await ensureCart();
-  return saveCart(await request<Cart>(`${STORE}/carts/${cart.id}/discount_codes/${id}`, {
+  return saveCart(await request<Cart>(`${STORE}/carts/${cart.id}/discount_codes/${encodeURIComponent(id)}`, {
     method: "DELETE", cartToken: cart.token,
   }));
 }
@@ -791,6 +835,7 @@ export async function logout(): Promise<void> {
     await request(`${STORE}/auth/logout`, { method: "POST", body: { refresh_token: current.refresh_token }, noAuth: true });
   }
   clearSession();
+  clearCart();
 }
 
 export async function requestPasswordReset(email: string): Promise<JsonMap> {
@@ -903,7 +948,10 @@ export async function removeWishlistItem(wishlistId: string, itemId: string): Pr
  * The endpoint paginates (25 per page by default, 100 maximum), so the request
  * asks for the ceiling explicitly: without it the storefront silently dropped
  * the last nine provinces from every selector built on this list. */
-export async function listProvinces(): Promise<{ data: Province[] }> { return request(`${STORE}/empire/provinces?limit=100`, { revalidate: REFERENCE_REVALIDATE }); }
+export async function listProvinces(): Promise<{ data: Province[] }> {
+  if (preview) return preview.provinces(browserLocale());
+  return request(`${STORE}/empire/provinces?limit=100`, { revalidate: REFERENCE_REVALIDATE });
+}
 export async function listRfqs(): Promise<{ data: Rfq[] }> { return request(`${STORE}/empire/rfqs`); }
 export async function getRfq(id: number): Promise<Rfq> { return request(`${STORE}/empire/rfqs/${id}`); }
 export async function createRfq(attributes: {
@@ -953,7 +1001,12 @@ export function sameOriginMedia(value: string | null | undefined): string | null
   if (!value) return null;
   try {
     const url = new URL(value, "http://empire.invalid");
-    return url.pathname.startsWith("/rails/") ? `${url.pathname}${url.search}` : value;
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.pathname.startsWith("/rails/") || (url.origin === "http://empire.invalid" && url.pathname.startsWith("/api/"))) return `${url.pathname}${url.search}`;
+    if (url.origin === "http://empire.invalid") return url.pathname.startsWith("/shop/") && !url.search ? url.pathname : null;
+    // Only operator-allowed HTTPS CDNs can reach the Next image optimizer.
+    return url.protocol === "https:" && !url.username && !url.password && !url.port &&
+      process.env.NEXT_PUBLIC_STOREFRONT_IMAGE_HOSTS?.split(",").includes(url.hostname) ? url.href : null;
   } catch { return null; }
 }
 
@@ -977,13 +1030,25 @@ export function variantImage(variant: Variant | undefined | null, fallback: stri
   return sameOriginMedia(media?.large_url || media?.medium_url || media?.original_url || variant.thumbnail_url) ?? fallback;
 }
 
+/** Prefer the published buy box, then the expanded default variant. */
+export function buyBoxVariant(product: Product): Variant | undefined {
+  const variants = product.variants ?? [];
+  return variants.find((entry) => entry.id === product.buy_box_variant_id)
+    ?? variants.find((entry) => entry.id === product.default_variant_id) ?? product.default_variant ?? variants[0];
+}
+
+export function productPricing(product: Product, variant = buyBoxVariant(product)) {
+  const price = variant?.price ?? product.price;
+  const compareAt = variant?.original_price?.compare_at_amount ?? price?.compare_at_amount ?? product.original_price?.compare_at_amount;
+  return { price, compareAt };
+}
+
 export function isWholesale(product: Product): boolean {
   const variants = product.variants?.length ? product.variants : product.default_variant ? [product.default_variant] : [];
-  return variants.some((variant) => (variant.minimum_order_quantity ?? 1) > 1 || (variant.units_per_carton ?? 0) > 1);
+  return variants.some((variant) => (variant.minimum_order_quantity ?? 1) > 1 || (variant.order_multiple ?? 1) > 1 || (variant.units_per_carton ?? 0) > 1);
 }
 
 export function isOnOffer(product: Product): boolean {
-  const compare = product.original_price?.compare_at_amount ?? product.price?.compare_at_amount ?? null;
-  const amount = product.price?.amount ?? null;
-  return Boolean(compare && amount && Number(compare) > Number(amount));
+  const { price, compareAt } = productPricing(product);
+  return discountPercent(price?.amount, compareAt) !== null;
 }

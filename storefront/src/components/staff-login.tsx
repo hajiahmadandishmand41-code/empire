@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { storePreview } from "@/lib/store-mode";
+import { InlineNotice } from "@/components/ui/states";
 import { staffLogin, type StaffAudience } from "@/lib/staff-api";
 import { useLocale } from "@/components/locale-provider";
 import { ErrorNotice } from "@/components/error-notice";
@@ -24,6 +26,8 @@ export function StaffLogin({ audience, onSuccess }: { audience: StaffAudience; o
     catch (err) { setError((err as Error).message); }
     finally { setBusy(false); }
   }
+
+  if (storePreview) return <InlineNotice tone="warning">{t("preview_account")}</InlineNotice>;
 
   return (
     <Card as="section" className="mx-auto max-w-md" tone="warm">

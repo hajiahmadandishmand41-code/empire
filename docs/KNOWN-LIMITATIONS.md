@@ -13,8 +13,8 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 - **Bank transfer with receipt upload/verification** — no model, endpoint, or admin workflow.
 - **Disputes / claims** — no `empire_disputes` table or workflow.
 - **Pashto (`ps-AF`)** — draft stub only; not offered in the UI.
-- **Strict +93 phone validation** — labels/LTR inputs only.
-- **Solar Hijri calendar**, **district admin correction UI** — planned.
+- **Strict +93 phone validation across all flows** — checkout normalizes digits but does not validate national numbering. Seller applications and account settings have client-side checks.
+- **Solar Hijri date input** and **district admin correction UI** — planned. Some storefront displays use the Persian calendar via `Intl`.
 - **Carrier API / real-time shipping quotes** — manual Spree rates only.
 - **Local PSP / Stripe live payments** — gem present, not enabled; needs legal review + credentials.
 
@@ -27,6 +27,9 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 ## Frontend / dashboards
 
 - Storefront: lint, typecheck and production build run locally and in CI; Playwright E2E runs in CI against the Docker stack.
+- Keyless `next dev` is a sample catalogue, **not** an operational shop. The checkout is read-only. Sign-in, registration, password reset, newsletter, discount submission, staff operations, seller applications and RFQ writes require a connected store. Production never substitutes fixtures on an outage. Configure real inventory, media, collections and contacts separately.
+- Favourites are browser-local snapshots, not account-synced wishlists. A destination preference is not a shipping quote. Persistence may be unavailable when storage is blocked. Quantity and pack controls are hints; the Store revalidates stock, buyer-specific terms, discounts and totals.
+- Checkout supports payment methods that do not require a payment session. Remembering the submitted payment while retrying completion on the same screen is not payment-provider idempotency across reloads. The live Docker journey is still required.
 - `apps/dashboard` and `apps/seller-dashboard`: Spree starters with contract tests; built/typechecked/linted in CI. They are not deeply customized for Empire beyond base path and contract checks.
 
 ## Security posture

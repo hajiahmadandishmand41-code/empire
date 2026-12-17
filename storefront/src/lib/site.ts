@@ -2,10 +2,13 @@
  *
  * Contact details live here rather than in the message catalog: an email
  * address or a phone number is data, not copy, and translating it only creates
- * a way to get it wrong. Values are placeholders the operator must replace
- * before production — they are not connected to any real service.
+ * a way to get it wrong. Never advertise placeholder contact details in
+ * the footer, policies or search results.
  */
 import type { Locale } from "@/lib/i18n";
+
+const supportPhone = process.env.STOREFRONT_SUPPORT_PHONE?.trim();
+const supportEmail = process.env.STOREFRONT_SUPPORT_EMAIL?.trim();
 
 export const SITE = {
   name: "Empire",
@@ -16,14 +19,10 @@ export const SITE = {
   defaultCurrency: "AFN",
   defaultCountry: "AF",
   contact: {
-    email: "info@empire.af",
-    /** E.164, used for tel: links and shown formatted per locale. */
-    phone: "+93700000000",
-    address: { "fa-AF": "کابل، افغانستان", en: "Kabul, Afghanistan" } as Record<Locale, string>,
-    hours: {
-      "fa-AF": "شنبه تا پنجشنبه، ۰۸:۰۰ تا ۱۷:۰۰",
-      en: "Saturday to Thursday, 08:00 to 17:00",
-    } as Record<Locale, string>,
+    email: supportEmail && /^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(supportEmail) ? supportEmail : undefined,
+    phone: supportPhone && /^\+93\d{9}$/.test(supportPhone) ? supportPhone : undefined,
+    address: { "fa-AF": process.env.STOREFRONT_ADDRESS_FA, en: process.env.STOREFRONT_ADDRESS_EN },
+    hours: { "fa-AF": process.env.STOREFRONT_HOURS_FA, en: process.env.STOREFRONT_HOURS_EN },
   },
   /** Afghanistan mobile prefixes, for client-side validation only. The server
    * remains the authority — see docs/AFGHANISTAN-LOCALIZATION.md. */
@@ -32,10 +31,9 @@ export const SITE = {
 } as const;
 
 /** Localised, LTR-isolated phone display: +۹۳ ۷۰۰ ۰۰۰ ۰۰۰ / +93 700 000 000 */
-export function formatPhone(locale: Locale, value: string = SITE.contact.phone): string {
-  const digits = value.replace(/[^\d]/g, "");
-  const grouped = `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 9)} ${digits.slice(9)}`.trim();
-  return locale === "fa-AF" ? `+۹۳ ${grouped.slice(3)}`.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : `+${grouped}`;
+export function formatPhone(locale: Locale, value: string): string {
+  const grouped = value.replace(/^(\+93)(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3 $4");
+  return locale === "fa-AF" ? grouped.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]) : grouped;
 }
 
 /** Accepts +93…, 0093…, 93… and local 07…; rejects everything else. */

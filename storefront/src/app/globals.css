@@ -1,6 +1,6 @@
 /* Empire Storefront — design system.
  *
- * Identity: navy (سرمه‌ای) + green (سبز) + white. Mobile-first, RTL-first:
+ * Identity: jade + ink + paper, with warm copper accents. Mobile-first, RTL-first:
  * every directional utility in the components is a logical one (ms-/me-/ps-/
  * pe-/start-/end-/text-start), so switching `dir` never needs a second style.
  *
@@ -8,13 +8,11 @@
  */
 @import "tailwindcss";
 
-/* Direction variants. Tailwind has no built-in rtl:/ltr:, and Empire must be
- * able to mirror the few glyphs and offsets that are not logical properties. */
 @custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
 @custom-variant ltr (&:where([dir="ltr"], [dir="ltr"] *));
 
 @theme {
-  /* --- Brand: navy ------------------------------------------------------- */
+  /* --- Secondary: navy ------------------------------------------------------- */
   --color-navy-50: #f2f7fd;
   --color-navy-100: #e2edfa;
   --color-navy-200: #c3daf3;
@@ -24,21 +22,23 @@
   --color-navy-600: #265fa8;
   --color-navy-700: #1f4c89;
   --color-navy-800: #1b3f6f;
-  --color-navy-900: #12294d; /* primary brand surface */
-  --color-navy-950: #0a1a33; /* deepest: header, footer, hero */
+  --color-navy-900: #12294d;
+  --color-navy-950: #0a1a33;
 
-  /* --- Brand: green ------------------------------------------------------ */
-  --color-jade-50: #edfbf4;
-  --color-jade-100: #d3f5e3;
-  --color-jade-200: #a9eacb;
-  --color-jade-300: #71d8ac;
-  --color-jade-400: #38be87;
-  --color-jade-500: #14a36b;
-  --color-jade-600: #078357;
-  --color-jade-700: #066847; /* primary accent / CTA */
-  --color-jade-800: #08523a;
-  --color-jade-900: #074431;
-  --color-jade-950: #02261c;
+  /* Jade across controls, in a deeper shade for the masthead. */
+  --color-jade-50: #ecf8f5;
+  --color-jade-100: #d6f3e9;
+  --color-jade-200: #ade7d6;
+  --color-jade-300: #79d5bf;
+  --color-jade-400: #42bea3;
+  --color-jade-500: #18a385;
+  --color-jade-600: #00846a;
+  --color-jade-700: #006d59;
+  --color-jade-800: #005648;
+  --color-jade-900: #03453b;
+  --color-jade-950: #062f2a;
+  --color-sale: #cc3e28;
+  --color-copper: #985124;
 
   /* --- Offer accent (used only for discounts / limited-time badges) ------ */
   --color-saffron-50: #fff9eb;
@@ -48,35 +48,20 @@
   --color-saffron-600: #d97706;
   --color-saffron-700: #b45309;
 
-  /* --- Typography -------------------------------------------------------- *
-   * Dari-first. No webfont is bundled yet (see docs/KNOWN-LIMITATIONS.md):
-   * this stack is ordered so the best available Persian face on the device
-   * wins, and every entry is a real system face on Android/Windows/iOS.
-   * Drop a licensed .woff2 into public/fonts/ and add a @font-face above the
-   * @theme block, then put its family first here — nothing else changes.
-   */
-  --font-sans: "Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic",
-    "Segoe UI", Tahoma, system-ui, -apple-system, "Helvetica Neue", Arial,
-    sans-serif;
+  /* Both variable fonts are served from the app, including on first visit. */
+  --font-sans: "Manrope Variable", "Vazirmatn Variable", Tahoma, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
 
-  /* --- Surfaces: warm paper, hairlines, ink ------------------------------ *
-   * The storefront reads as paper rather than as a dashboard: a warm base,
-   * one hairline for every edge, and ink for type. Navy and jade stay the
-   * brand, so nothing here replaces them — it only decides what the page is
-   * printed on.
-   */
-  --color-paper: #faf7f1;
-  --color-paper-deep: #f2ede2;
-  --color-line: #e7e0d2;
-  --color-ink: #121a26;
-  --color-ink-soft: #4b5566;
+  --color-paper: #fff;
+  --color-paper-deep: #f4f6f6;
+  --color-line: #e4e8e7;
+  --color-ink: #192525;
+  --color-ink-soft: #52605f;
 
   /* --- Elevation --------------------------------------------------------- */
-  --shadow-card: 0 1px 2px rgb(10 26 51 / 0.05), 0 1px 3px rgb(10 26 51 / 0.06);
+  --shadow-card: 0 2px 4px rgb(14 48 42 / 0.035);
   --shadow-raised: 0 4px 12px rgb(10 26 51 / 0.08), 0 2px 4px rgb(10 26 51 / 0.05);
   --shadow-pop: 0 12px 32px rgb(10 26 51 / 0.14), 0 4px 8px rgb(10 26 51 / 0.08);
   --shadow-lift: 0 26px 70px -34px rgb(18 26 38 / 0.45);
@@ -101,7 +86,8 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: 8.75rem;
+  scroll-padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   -webkit-text-size-adjust: 100%;
 }
 
@@ -110,6 +96,45 @@ body {
   /* Long Dari words and unbreakable Latin runs must not overflow cards. */
   overflow-wrap: break-word;
 }
+
+/* Keep the header, merchandise and footer on the same grid. */
+.shop-shell {
+  width: min(100% - 2rem, 86rem);
+  margin-inline: auto;
+}
+@media (min-width: 640px) {
+  .shop-shell { width: min(92%, 86rem); }
+}
+
+@media (max-width: 767px) {
+  /* The PDP supplies its own cart and buying controls in the same space. */
+  body:has(.product-actions) .store-mobile-nav { display: none; }
+  html:has(.product-actions) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1024px) {
+  html { scroll-padding-bottom: 1rem; }
+}
+
+/* All purchase/account fields have the same input, focus and tap area. */
+@layer components {
+  .shop-field {
+    @apply min-h-11 w-full min-w-0 rounded-xl border border-[#cbd4d1] bg-white px-3 py-2 text-base font-normal text-ink placeholder:text-ink-soft focus:border-jade-700 disabled:bg-paper-deep sm:text-sm;
+  }
+  .shop-label {
+    @apply grid min-w-0 content-start gap-2 text-sm font-semibold;
+  }
+  .shop-panel {
+    @apply min-w-0 rounded-2xl border border-line bg-white p-4 sm:p-6;
+  }
+  .shop-title {
+    @apply text-2xl leading-snug font-extrabold tracking-tight text-ink sm:text-3xl;
+  }
+}
+
+/* Arabic letterforms join. The Latin tracking scale must not space them out. */
+html[dir="rtl"] :is(.tracking-tight, .tracking-tighter, .eyebrow) { letter-spacing: normal; }
+button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
 
 /* Numbers, phone numbers, order numbers and prices stay LTR inside RTL copy. */
 [dir="rtl"] .ltr,
@@ -144,14 +169,14 @@ body {
 
 /* A rule that starts solid and fades — used above section headers. */
 .rule-fade {
-  background-image: linear-gradient(to right, rgb(7 131 87 / 0.55), rgb(231 224 210 / 0));
+  background-image: linear-gradient(to right, rgb(7 131 87 / 0.55), rgb(228 232 231 / 0));
   height: 1px;
 }
 [dir="rtl"] .rule-fade {
-  background-image: linear-gradient(to left, rgb(7 131 87 / 0.55), rgb(231 224 210 / 0));
+  background-image: linear-gradient(to left, rgb(7 131 87 / 0.55), rgb(228 232 231 / 0));
 }
 
-/* The one place a gradient is allowed: a hero panel's warm wash. */
+/* Accent surface for account and business forms. */
 .surface-warm {
   background-image:
     radial-gradient(120% 120% at 0% 0%, rgb(7 131 87 / 0.10) 0%, rgb(7 131 87 / 0) 55%),
@@ -174,8 +199,9 @@ body {
 }
 
 /* Skeletons: a single shimmering surface, used by every loading state. */
+:where(.skeleton) { border-radius: .5rem; }
 .skeleton {
-  @apply rounded-lg bg-gray-200/80;
+  @apply bg-gray-200/80;
   background-image: linear-gradient(
     90deg,
     rgb(229 231 235 / 0.6) 0%,
@@ -226,6 +252,9 @@ body {
 @media print {
   header,
   footer,
+  .store-mobile-nav,
+  .product-actions,
+  #store-top,
   .no-print { display: none !important; }
   body { @apply bg-white; }
 }

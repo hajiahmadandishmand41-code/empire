@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox, TextArea, TextInput } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { InlineNotice } from "@/components/ui/states";
+import { storePreview } from "@/lib/store-mode";
 import { useLocale } from "@/components/locale-provider";
 import { applySeller, SpreeApiError, type Category } from "@/lib/api";
 import { isValidAfghanPhone, normalizeAfghanPhone } from "@/lib/site";
@@ -27,6 +28,8 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (storePreview) return;
+
     const form = event.currentTarget;
     const data = new FormData(form);
     const str = (key: string) => String(data.get(key) ?? "").trim();
@@ -92,139 +95,142 @@ export function SellerApplicationForm({ categories }: { categories: Category[] }
 
   return (
     <Card>
-      <form onSubmit={onSubmit} className="space-y-6 p-5 sm:p-6">
-        {/* Wrapped rather than given a testId prop: ErrorNotice hardcodes
-            data-testid="api-error", which the E2E contract requires to be zero
-            on a successful journey, so a form validation failure must not
-            reuse it. */}
-        {error ? (
-          <div data-testid="seller-application-error">
-            <InlineNotice tone="danger">{error}</InlineNotice>
-          </div>
-        ) : null}
-
-        {/* ------------------------------------------------- shop identity */}
-        <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Icon name="store" className="h-4 w-4 text-jade-700" />
-            {t("seller_form_identity")}
-          </h2>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <TextInput
-              name="shop_name"
-              label={t("seller_shop_name_label")}
-              required
-              autoFocus
-              error={fieldErrors.shop_name}
-              invalid={Boolean(fieldErrors.shop_name)}
-            />
-            <TextInput name="name" label={t("seller_owner_label")} hint={t("seller_owner_hint")} />
-            <TextInput name="registration_number" label={t("seller_registration_label")} hint={t("seller_registration_hint")} className="num" />
-            <TextInput
-              name="email"
-              type="email"
-              dir="ltr"
-              label={t("email")}
-              hint={t("seller_email_hint")}
-              autoComplete="email"
-              required
-              error={fieldErrors.email}
-              invalid={Boolean(fieldErrors.email)}
-            />
-          </div>
-        </section>
-
-        {/* ------------------------------------------------------ categories */}
-        <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Icon name="grid" className="h-4 w-4 text-jade-700" />
-            {t("seller_form_categories")}
-          </h2>
-          <p className="mt-1 text-xs leading-6 text-ink-soft">{t("seller_categories_hint")}</p>
-          {categories.length ? (
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {categories.map((category) => (
-                <Checkbox key={category.id} name="categories[]" value={category.name} label={category.name} />
-              ))}
+      {storePreview ? <InlineNotice tone="warning" className="mx-5 mt-5">{t("preview_seller")}</InlineNotice> : null}
+      <form onSubmit={onSubmit} method="post">
+        <fieldset disabled={storePreview} className="min-w-0 space-y-6 p-5 sm:p-6">
+          {/* Wrapped rather than given a testId prop: ErrorNotice hardcodes
+              data-testid="api-error", which the E2E contract requires to be zero
+              on a successful journey, so a form validation failure must not
+              reuse it. */}
+          {error ? (
+            <div data-testid="seller-application-error">
+              <InlineNotice tone="danger">{error}</InlineNotice>
             </div>
-          ) : (
-            <p className="mt-3 text-sm text-ink-soft">{t("seller_categories_unavailable")}</p>
-          )}
-        </section>
+          ) : null}
 
-        {/* ------------------------------------------------- contact & place */}
-        <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Icon name="pin" className="h-4 w-4 text-jade-700" />
-            {t("seller_form_contact")}
-          </h2>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <TextInput
-              name="phone"
-              type="tel"
-              dir="ltr"
-              label={t("seller_phone_label")}
-              hint={t("seller_phone_hint")}
-              placeholder="07XXXXXXXX"
-              className="num"
-              error={fieldErrors.phone}
-              invalid={Boolean(fieldErrors.phone)}
-            />
-            <TextInput name="city" label={t("seller_city_label")} placeholder={t("seller_city_placeholder")} />
-            <TextInput name="address" label={t("seller_address_label")} className="sm:col-span-2" placeholder={t("seller_address_placeholder")} />
+          {/* ------------------------------------------------- shop identity */}
+          <section>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Icon name="store" className="h-4 w-4 text-jade-700" />
+              {t("seller_form_identity")}
+            </h2>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <TextInput
+                name="shop_name"
+                label={t("seller_shop_name_label")}
+                required
+                autoFocus
+                error={fieldErrors.shop_name}
+                invalid={Boolean(fieldErrors.shop_name)}
+              />
+              <TextInput name="name" label={t("seller_owner_label")} hint={t("seller_owner_hint")} />
+              <TextInput name="registration_number" label={t("seller_registration_label")} hint={t("seller_registration_hint")} className="num" />
+              <TextInput
+                name="email"
+                type="email"
+                dir="ltr"
+                label={t("email")}
+                hint={t("seller_email_hint")}
+                autoComplete="email"
+                required
+                error={fieldErrors.email}
+                invalid={Boolean(fieldErrors.email)}
+              />
+            </div>
+          </section>
+
+          {/* ------------------------------------------------------ categories */}
+          <section>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Icon name="grid" className="h-4 w-4 text-jade-700" />
+              {t("seller_form_categories")}
+            </h2>
+            <p className="mt-1 text-xs leading-6 text-ink-soft">{t("seller_categories_hint")}</p>
+            {categories.length ? (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {categories.map((category) => (
+                  <Checkbox key={category.id} name="categories[]" value={category.name} label={category.name} />
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-ink-soft">{t("seller_categories_unavailable")}</p>
+            )}
+          </section>
+
+          {/* ------------------------------------------------- contact & place */}
+          <section>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Icon name="pin" className="h-4 w-4 text-jade-700" />
+              {t("seller_form_contact")}
+            </h2>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <TextInput
+                name="phone"
+                type="tel"
+                dir="ltr"
+                label={t("seller_phone_label")}
+                hint={t("seller_phone_hint")}
+                placeholder="07XXXXXXXX"
+                className="num"
+                error={fieldErrors.phone}
+                invalid={Boolean(fieldErrors.phone)}
+              />
+              <TextInput name="city" label={t("seller_city_label")} placeholder={t("seller_city_placeholder")} />
+              <TextInput name="address" label={t("seller_address_label")} className="sm:col-span-2" placeholder={t("seller_address_placeholder")} />
+            </div>
+          </section>
+
+          {/* ------------------------------------------------------- about you */}
+          <section>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Icon name="edit" className="h-4 w-4 text-jade-700" />
+              {t("seller_form_about")}
+            </h2>
+            <div className="mt-3">
+              <TextArea name="description" label={t("seller_description_label")} hint={t("seller_description_hint")} rows={4} maxLength={2000} />
+            </div>
+          </section>
+
+          {/* ------------------------------------------------------ credentials */}
+          <section>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Icon name="lock" className="h-4 w-4 text-jade-700" />
+              {t("seller_form_account")}
+            </h2>
+            <p className="mt-1 text-xs leading-6 text-ink-soft">{t("seller_account_hint")}</p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <TextInput
+                name="password"
+                type="password"
+                label={t("password")}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                error={fieldErrors.password}
+                invalid={Boolean(fieldErrors.password)}
+              />
+              <TextInput
+                name="password_confirmation"
+                type="password"
+                label={t("password_confirm")}
+                required
+                minLength={8}
+                /** `password_confirmation` is not a valid autocomplete token; a
+                 * second new-password field is what a password manager expects. */
+                autoComplete="new-password"
+                error={fieldErrors.password_confirmation}
+                invalid={Boolean(fieldErrors.password_confirmation)}
+              />
+            </div>
+          </section>
+
+          <div className="border-t border-line/60 pt-5">
+            <Button type="submit" block busy={busy} busyLabel={t("seller_submitting")} iconStart={<Icon name="store" className="h-4 w-4" />}>
+              {t("become_seller")}
+            </Button>
+            <p className="mt-3 text-center text-xs leading-6 text-ink-soft">{t("seller_apply_terms_note")}</p>
           </div>
-        </section>
-
-        {/* ------------------------------------------------------- about you */}
-        <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Icon name="edit" className="h-4 w-4 text-jade-700" />
-            {t("seller_form_about")}
-          </h2>
-          <div className="mt-3">
-            <TextArea name="description" label={t("seller_description_label")} hint={t("seller_description_hint")} rows={4} maxLength={2000} />
-          </div>
-        </section>
-
-        {/* ------------------------------------------------------ credentials */}
-        <section>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Icon name="lock" className="h-4 w-4 text-jade-700" />
-            {t("seller_form_account")}
-          </h2>
-          <p className="mt-1 text-xs leading-6 text-ink-soft">{t("seller_account_hint")}</p>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <TextInput
-              name="password"
-              type="password"
-              label={t("password")}
-              required
-              minLength={8}
-              autoComplete="new-password"
-              error={fieldErrors.password}
-              invalid={Boolean(fieldErrors.password)}
-            />
-            <TextInput
-              name="password_confirmation"
-              type="password"
-              label={t("password_confirm")}
-              required
-              minLength={8}
-              /** `password_confirmation` is not a valid autocomplete token; a
-               * second new-password field is what a password manager expects. */
-              autoComplete="new-password"
-              error={fieldErrors.password_confirmation}
-              invalid={Boolean(fieldErrors.password_confirmation)}
-            />
-          </div>
-        </section>
-
-        <div className="border-t border-line/60 pt-5">
-          <Button type="submit" block busy={busy} busyLabel={t("seller_submitting")} iconStart={<Icon name="store" className="h-4 w-4" />}>
-            {t("become_seller")}
-          </Button>
-          <p className="mt-3 text-center text-xs leading-6 text-ink-soft">{t("seller_apply_terms_note")}</p>
-        </div>
+        </fieldset>
       </form>
     </Card>
   );

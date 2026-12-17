@@ -7,6 +7,8 @@ import {
   type Address, type Customer, type Order, type Province, type Rfq,
 } from "@/lib/api";
 import { formatCount, formatDate } from "@/lib/numbers";
+import { storePreview } from "@/lib/store-mode";
+import { useCart } from "@/components/cart-context";
 import { useLocale } from "@/components/locale-provider";
 import { AddressesPanel } from "@/components/account/addresses-panel";
 import { ErrorNotice } from "@/components/error-notice";
@@ -39,6 +41,7 @@ export default function AccountPage() {
   const { locale, t } = useLocale();
   const router = useRouter();
   const wishlist = useWishlist();
+  const { refreshSession, refreshCart } = useCart();
   const [checked, setChecked] = useState(false);
   const [user, setUser] = useState<Customer | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -79,12 +82,15 @@ export default function AccountPage() {
       }
     })();
     return () => { active = false; };
-  }, []);
+  }, [locale]);
 
   async function signOut() {
-    await logout();
-    router.push("/login");
-    router.refresh();
+    try {
+      await logout();
+      refreshSession();
+      await refreshCart();
+      router.replace("/login");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "action_error"); }
   }
 
   if (!checked) {
@@ -99,11 +105,12 @@ export default function AccountPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-10 sm:px-6 lg:px-8">
+        <h1 className="shop-title">{t("account_title")}</h1>
         <ErrorNotice message={error} />
         <EmptyState
           icon="user"
-          title={t("account_title")}
-          message={t("login_or_guest")}
+          title={t("signed_out_title")}
+          message={storePreview ? t("preview_account") : t("login_or_guest")}
           actionHref="/login"
           actionLabel={t("login")}
           secondaryHref="/register"

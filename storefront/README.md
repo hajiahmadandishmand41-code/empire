@@ -1,58 +1,46 @@
 # Empire Storefront
 
-Customer-facing Next.js storefront for the Empire e-commerce platform.
+Afghanistan-first marketplace built with the Next.js App Router, React, strict TypeScript and Tailwind 4. The consumer shop and Empire's `/seller` and `/admin` desks are here. The Spree dashboards in `../apps/` are separate applications.
 
-## Tech stack
+## Preview the shop
 
-- Next.js 16 (App Router)
-- React 19
-- TypeScript
-- Tailwind CSS 4
-- ESLint
+Use Node 22 and npm. From this directory:
 
-## Connects to
+```sh
+npm ci
+npm run dev -- --hostname 0.0.0.0 --port 3001
+```
 
-The Spree backend (`server/`) Store API v3 at `NEXT_PUBLIC_API_URL` (default `http://localhost:3000`).
+With **no** `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY`, `next dev` shows a labelled, bilingual sample catalogue. Try `/products/shoe` for size selection, `/products/bowl` for pack quantities, `/offers`, `/wholesale`, `/vendors` and `/collections/crafts`. Switch between Dari and English in the utility bar. Press `/` to search or use the category menu.
 
-## Scripts
+The sample cart and favourites have their own browser storage keys. Checkout is a **read-only review**. The preview does not sign in users, submit applications, send quotes, accept discount codes or place orders. The sample catalogue is not a fallback on API errors, a Rails seed or a production mode. See `src/lib/store-mode.ts`.
 
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start dev server (http://localhost:3001) |
-| `npm run build` | Production build |
-| `npm run start` | Start production server |
-| `npm run lint` | Run ESLint |
-| `npm test` | Placeholder (no test runner yet) |
+## Connect Spree 6.0.4
 
-## Environment variables
+For the seeded full stack use [the repository quick start](../README.md#quick-start-development-requires-docker). To run this app separately, configure the following in the environment before `next dev` / `next build`. Restart after changing them. Keep local files such as `.env.local` out of Git.
 
-Copy `.env.example` (create from the values below) to `.env.local`:
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY` | Store API **publishable** key. Never use an admin, seller or secret key. |
+| `API_INTERNAL_URL` | Server-only Rails origin, default `http://127.0.0.1:3000`. Supply at build and runtime. Browser traffic stays on `/api/*` and `/rails/*`. |
+| `NEXT_PUBLIC_SITE_URL` | Public shop origin for canonical links, structured data and sitemap. Set before the production build. |
+| `STOREFRONT_IMAGE_HOSTS` | Optional comma-separated HTTPS CDN hostnames for the Next image optimizer. Local campaign art lives under `public/shop/`. |
+| `EMPIRE_OFFERS_COLLECTION`, `EMPIRE_WHOLESALE_COLLECTION` | Public collection permalinks for the curated landing pages. Defaults: `offers`, `wholesale`. |
+| `STOREFRONT_SUPPORT_PHONE`, `STOREFRONT_SUPPORT_EMAIL` | Optional **public** support contacts (`+93` and nine digits for phone). Invalid or missing values are not advertised. |
+| `STOREFRONT_ADDRESS_FA`, `STOREFRONT_ADDRESS_EN`, `STOREFRONT_HOURS_FA`, `STOREFRONT_HOURS_EN` | Optional public contact text per language. Omitted when unset. |
 
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:3000` | Spree backend Store API URL |
-| `NEXT_PUBLIC_STORE_URL` | `http://localhost:3001` | Storefront public URL |
-| `NEXT_PUBLIC_DEFAULT_LOCALE` | `fa-AF` | Default language |
-| `NEXT_PUBLIC_DEFAULT_CURRENCY` | `AFN` | Default currency |
+The homepage checks the first 12 published collections for `crafts`, `digital` and `harvest`. Publish a matching non-empty collection only if the campaign copy and artwork fit its products. Otherwise a general shop banner links to `/products`. Category and product photos in a connected store come from its own catalogue. The offer rail uses actual compare-at prices. Collection, offers and wholesale listings respect the collection order set in Spree, including manual placements. No static deals, review counts or sales figures are substituted for missing data.
 
-## Internationalization
+## Development checks
 
-- `fa-AF` Dari (RTL), `ps-AF` Pashto (RTL), `en` English (LTR).
-- Translations in `src/lib/i18n.ts`.
-- Direction set on `<html dir="...">`; RTL styles in `src/app/globals.css`.
+```sh
+npm test                          # ESLint and tsc --noEmit
+npm run build                     # standalone production build
+npx playwright install chromium    # once, if needed
+npm run test:preview              # isolated keyless browser tests
+npm run test:e2e                  # separate: requires the running seeded Docker stack
+```
 
-## Pages
+The preview tests use an existing keyless dev server on port 3001 or start one. Supply `PREVIEW_BASE_URL` to test another keyless instance. Do not point this suite at a configured store. If a supported Chromium is already installed, `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` overrides the preview executable.
 
-- `/` — Home (hero, featured products, categories)
-- `/products` — Product listing
-- `/products/[slug]` — Product detail
-- `/cart` — Shopping cart
-- `/checkout` — Checkout (address → payment → review)
-- `/login`, `/register` — Authentication
-- `/account` — Customer dashboard
-- `/seller` — Seller dashboard
-- `/admin` — Links to Spree Admin Dashboard (backend port 3000)
-
-## Deploy
-
-See `docs/DEPLOYMENT.md`. Target: Vercel or any Next.js-compatible host.
+Dari (`fa-AF`, RTL) is the default; English is LTR. Pashto is not offered. Edit `src/locales/{fa-AF,en}.json` together, then run `node scripts/audit-static.mjs --write` **from the repository root** to sync Rails messages. See the [design system](../docs/DESIGN-SYSTEM.md), [testing guide](../docs/TESTING.md) and [deployment notes](../docs/DEPLOYMENT.md).

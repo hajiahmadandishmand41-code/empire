@@ -5,13 +5,13 @@ import type { NextConfig } from "next";
  * The optimizer makes server-side requests, so an open `remotePatterns` would be
  * an SSRF primitive. Media is served same-origin through the `/rails` rewrite
  * below (lib/api.ts `sameOriginMedia` rewrites backend URLs to relative paths),
- * so only that prefix is whitelisted locally. An operator who points the store
+ * alongside the local /shop campaign artwork. An operator who points the store
  * at a separate media CDN adds its host through STOREFRONT_IMAGE_HOSTS.
  */
-const localPatterns = [{ pathname: "/rails/**" }, { pathname: "/api/**" }];
+const localPatterns = [{ pathname: "/shop/**", search: "" }, { pathname: "/rails/**" }, { pathname: "/api/**" }];
 const extraImageHosts = (process.env.STOREFRONT_IMAGE_HOSTS || "")
   .split(",")
-  .map((host) => host.trim())
+  .map((host) => host.trim().toLowerCase())
   .filter(Boolean);
 
 /* --------------------------------------------------------------- security */
@@ -72,7 +72,7 @@ const securityHeaders = [
  * page loads without its scripts. Production is unaffected — the setting is
  * only read by `next dev`.
  */
-const devOrigins = (process.env.STOREFRONT_DEV_ORIGINS || (isDev ? "*.e2b.app" : ""))
+const devOrigins = (process.env.STOREFRONT_DEV_ORIGINS || (isDev ? "*.e2b.app,127.0.0.1,localhost" : ""))
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -80,6 +80,7 @@ const devOrigins = (process.env.STOREFRONT_DEV_ORIGINS || (isDev ? "*.e2b.app" :
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  devIndicators: false,
   ...(devOrigins.length ? { allowedDevOrigins: devOrigins } : {}),
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
@@ -97,9 +98,11 @@ const nextConfig: NextConfig = {
       { source: "/sellers/:path*", destination: `${backend}/sellers/:path*` },
     ];
   },
+  // Use the same public host list when validating media in browser components.
+  env: { NEXT_PUBLIC_STOREFRONT_IMAGE_HOSTS: extraImageHosts.join(",") },
   images: {
     localPatterns,
-    remotePatterns: extraImageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
+    remotePatterns: extraImageHosts.map((hostname) => ({ protocol: "https" as const, hostname, port: "" })),
     // AVIF then WebP: on the connections this store has to serve, the encoding
     // saving is worth the CPU. Sizes match the real grid breakpoints so the
     // browser is never handed a 2000px image for a 25vw card.
@@ -110,7 +113,8 @@ const nextConfig: NextConfig = {
   },
   turbopack: {
     root: process.cwd(),
-    rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
+    // Transform only our Tailwind entry, preserving native CSS Modules and font CSS.
+    rules: { "globals.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
 };
 

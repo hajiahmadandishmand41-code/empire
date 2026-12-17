@@ -15,7 +15,7 @@ Classification used throughout `docs/`:
 | Catalog | Products, variants, options, taxonomies/taxons, properties, media | Spree core |
 | Pricing | Base prices, price lists, volume/quantity tiers | Spree core (`min_quantity`, `price_list_id`) |
 | Inventory | Stock locations, stock levels, transfers | Spree core |
-| Orders / cart | Carts, items, fulfillments, payments, complete; multi-vendor order groups | Store API v3 |
+| Orders / cart | Carts, items, discount codes, fulfillments, payments, complete; multi-vendor order groups | Store API v3 |
 | Marketplace | Sellers, approval, commission rates, order splitting, seller transfers, payouts | Spree core marketplace |
 | B2B | Companies, memberships, catalogs, assignments, quantity rules (MOQ/order multiple), PO numbers | Spree core |
 | Payments | Payment-method framework, manual capture, Check/offline base | Spree core |
@@ -30,7 +30,7 @@ Classification used throughout `docs/`:
 | Category | Feature | Location |
 |----------|---------|----------|
 | Localization | Dari (`fa-AF` UI, `fa` content) + English; Pashto **draft only** | `server/config/locales/`, `storefront/src/lib/i18n.ts` |
-| Localization | RTL/LTR layout, AFN formatting | `storefront/src/app/`, `storefront/src/lib/currency.ts` |
+| Localization | RTL/LTR layout, AFN formatting, localized number entry and Kabul-time display (Persian calendar for Dari in `formatDate`) | `storefront/src/app/`, `storefront/src/lib/currency.ts` |
 | Afghanistan geo | 34 provinces + districts (Dari/English); the storefront reads all 34 in one `limit=100` call so the endpoint's 25-row default cannot drop the last nine | `empire_provinces`, `empire_districts`, `server/db/seeds/empire_seed.rb`, `storefront/src/lib/api.ts` (`listProvinces`) |
 | Marketplace | Seller application → pending native seller; staff approves via native Admin API. Every field the form collects is persisted: shop name, legal name, registration number and description onto the seller's columns, and owner name, phone, address, city and categories onto its `metadata` | `POST /api/v3/store/empire/seller_applications` |
 | Marketplace | Payout **two signatures**: at or above `EMPIRE_DUAL_APPROVAL_THRESHOLD` (default `0` = off) the first administrator's approval is recorded on the request (`first_approved_by`, `first_approved_at`, `first_approved_amount`) and nothing is sent until a second, different administrator confirms the same figure; the same reviewer is refused. The request shows as `awaiting_second_approval` to both sides, and a seller cannot open a second request while one waits | `Empire::ReviewPayoutRequest`, `empire_payout_requests` |
@@ -39,8 +39,13 @@ Classification used throughout `docs/`:
 | B2B | RFQ + seller inbox + seller quotes + buyer accept | `empire_rfqs`, `empire_quotes`, `Empire::AcceptQuote`; `GET /api/v3/seller/empire/rfqs` is the seller's inbox (requests addressed to them, or open to all approved sellers); Empire list endpoints use Store API v3 pagination metadata |
 | Payments | Cash on Delivery (manual capture, never auto-paid) | `Empire::CashOnDelivery < Spree::PaymentMethod::Check` |
 | Staff UI | Admin payout review (with the amount to confirm), admin RFQ oversight, seller quotation inbox, seller payout requests, staff login | `storefront/src/app/admin/{payout-requests,rfqs}`, `storefront/src/app/seller/{payout-requests,rfqs}`, `components/staff-login.tsx` |
-| Storefront | Design system: warm-paper surfaces (`--color-paper`, `--color-line`, `--color-ink`), editorial `.eyebrow`/`.display-title`, one card/button/badge/heading language shared by the storefront, the seller desk and the admin panel | `storefront/src/app/globals.css`, `storefront/src/components/ui/{card,button,badge,page-header,stat}.tsx` |
-| Storefront | Favourites: a heart on every product card, a public `/wishlist` page, an account tab, and move-to-cart with the variant the card would have added. Stored in `localStorage` behind `useSyncExternalStore` — no endpoint, no login required | `storefront/src/components/{wishlist-context,wishlist-panel}.tsx`, `/wishlist` |
+| Storefront | Shared jade and ink design system, self-hosted Dari/Latin fonts, responsive header, bottom navigation, category and province menus, optional public support contacts | `storefront/src/app/globals.css`, `src/components/{layout,ui,footer.tsx}`, `src/lib/{destination,site}.ts` |
+| Storefront | Manual photographic campaigns, category shortcuts, product rails, seller storefronts and paginated collections (including offers/wholesale) in merchant-defined order over published Store records | `storefront/src/components/home/`, `src/app/{offers,wholesale,collections,vendors}` |
+| Storefront | Keyboard typeahead, URL-backed search, scoped facets, stock, repeated options, price ranges, sorting and pagination | `storefront/src/components/{layout/search-field,catalog/filter-panel,ui/pagination}.tsx`, `/products` |
+| Storefront | Product gallery, variant picker, pack and minimum-order hints, quick add, related items, RFQ handoff through sign-in/registration | `/products/[slug]`, `/rfq`, `src/lib/order-quantity.ts`, `src/components/{product,account/auth-form.tsx}` |
+| Storefront | Favourites on cards, product detail, `/wishlist` and account. Browser-only snapshots of price and chosen variant. Unresolved options link to the chooser; remove on successful move to cart | `storefront/src/components/{wishlist-context,wishlist-panel}.tsx` |
+| Storefront | Shared basket, discount code entry/removal, company and PO selection, shipping/billing, rates for each fulfillment, non-session payment selection and order confirmation. The Store owns totals and order state | `/cart`, `/checkout`, `storefront/src/components/{cart-context,address-fields,checkout/summary}.tsx` |
+| Development | Keyless `next dev` preview: bilingual sample data, browser-local basket, read-only checkout. Not production inventory or a substitute for Backend testing | `storefront/src/lib/{store-mode.ts,preview/}`, `storefront/tests/preview/` |
 | Storefront | Password reset: request form that confirms identically for unknown addresses, and a token page that sets a new password through the Store API | `/forgot-password`, `/reset-password/[token]` |
 | Security | CSP plus `nosniff`, `Referrer-Policy`, `COOP`, `Permissions-Policy` and HSTS on every storefront response; framing restricted by `frame-ancestors` (`STOREFRONT_FRAME_ANCESTORS` overrides) | `storefront/next.config.ts` |
 | Security | Fixed-window rate limits on login (10/3 min), refresh (60/3 min), registration (5/10 min) and password resets (5 + 10/10 min), keyed on the resolved client IP in `Rails.cache` so every worker shares the count | `server/lib/empire/rate_limit.rb`, `server/config/application.rb` |
@@ -57,7 +62,7 @@ Classification used throughout `docs/`:
 | Local PSP adapter | No provider contract/credentials |
 | Carrier API (DHL/FedEx/Afghan Post) | No carrier contract; manual Spree rates only |
 | ~~Disputes / claims workflow~~ | **Resolved 2026-12-08 by using Spree natively**: 6.0.4 ships `spree_claims` (open → approved → resolved/denied/canceled, resolutions refund/replacement/refund_and_replacement) with Store API endpoints for the buyer and Admin/Seller dashboards for staff. Empire added only the read-only seam the Store API omits (see below); **no `empire_disputes` table is needed and none was added**. |
-| Solar Hijri calendar display | Planned |
+| Solar Hijri date entry | Display support in `formatDate` only; date input not implemented |
 | District admin correction UI | Planned |
 | Meilisearch / S3 / SMTP production | Optional env wiring exists; services not provisioned |
 | Production deployment | Not performed |

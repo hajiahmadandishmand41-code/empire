@@ -55,7 +55,7 @@ en:
     badge_moq: Min {count}
     badge_new: New
     badge_offer: Offer
-    badge_verified: Verified
+    badge_verified: Verified seller
     badge_wholesale: Wholesale
     balances: Balances
     become_seller: Become a seller
@@ -169,8 +169,7 @@ en:
     footer_policies_title: Policies
     footer_services_title: Services
     footer_shop_title: Shopping
-    footer_tagline: Empire is a multi-seller marketplace for retail and wholesale
-      trade in Afghanistan.
+    footer_tagline: Shop retail and wholesale from sellers across Afghanistan with Empire.
     forgot_password: Forgot your password?
     forgot_password_body: Enter your email and we will send a reset link.
     from_price: From
@@ -181,8 +180,7 @@ en:
     fulfillment_status_ready_for_pickup: Ready for pickup
     gallery_label: Product images
     guest_checkout: Continue as a guest
-    hero_body: Retail and wholesale shopping, verified sellers and company accounts.
-      Prices, stock and orders come directly from the store.
+    hero_body: Shop retail and wholesale from verified sellers across Afghanistan.
     hero_title: Shop with confidence on Empire
     hero_trust_cod: Cash on delivery
     hero_trust_delivery: Delivery to all 34 provinces
@@ -280,7 +278,7 @@ en:
     no_payment_methods: No payment method is currently available.
     no_payout_requests: There are no payout requests yet.
     no_products: No products are available yet.
-    no_results_action: Clear filters
+    no_results_action: Browse all products
     no_results_body: Try a shorter word, remove a filter, or browse all products.
     no_results_title: Nothing matched your search
     no_returnable_units: Nothing can be returned
@@ -459,7 +457,7 @@ en:
     save: Save
     search: Search products
     search_no_results: No match for this text yet.
-    search_placeholder: Search products, sellers or categories…
+    search_placeholder: Search products on Empire…
     search_scope_all: All categories
     search_submit: Search
     search_suggestions: Search suggestions
@@ -634,8 +632,8 @@ en:
     wholesale_pillar_rfq_body: Tell us the product, quantity and budget. Sellers
       answer with quotes and you accept the one that suits you.
     wholesale_pillar_rfq_title: Request for quote
-    wholesale_pillar_shipping_body: Delivery methods and rates are shown before you
-      pay, and each seller's handling time is listed on the product page.
+    wholesale_pillar_shipping_body: Enter a delivery address to see available
+      methods and rates before placing your order.
     wholesale_pillar_shipping_title: Delivery you can plan around
     wholesale_pillars_title: Built for bulk buyers
     wholesale_products_empty: No wholesale collection yet
@@ -693,3 +691,79 @@ en:
       confirm the same amount before anything is sent.
     payout_first_signature: First signature
     payout_dual_approval_threshold: Two signatures from
+    campaign_crafts: Afghan craftsmanship
+    campaign_crafts_tag: The Empire edit
+    campaign_crafts_body: Explore handwoven rugs from Balkh and turquoise ceramics from Istalif.
+    campaign_digital: Tech for everyday
+    campaign_digital_tag: Tech picks
+    campaign_digital_body: Find phones, laptops and headphones for work and play.
+    campaign_harvest: Flavours of Afghanistan
+    campaign_harvest_tag: From the orchard
+    campaign_harvest_body: Discover Herat saffron, Samangan almonds and Badghis pistachios.
+    campaign_link: Shop the collection
+    campaign_prev: Previous banner
+    campaign_next: Next banner
+    campaign_region: Empire highlights
+    search_clear: Clear search
+    search_view_results: All results for “{term}”
+    nav_departments: Categories
+    nav_new: New arrivals
+    nav_location: Select province
+    nav_destination: Deliver to {province}
+    nav_sign_in: Sign in / Join
+    province_prompt: We’ll use this province for new delivery addresses. Delivery
+      charges are shown at checkout.
+    province_search: Search provinces
+    province_clear: Clear selection
+    previous_items: Previous products
+    next_items: Next products
+    preview_title: Storefront preview
+    preview_body: These are sample items and prices. Your basket stays in this
+      browser. No order or payment will be made.
+    preview_account: Accounts are disabled in preview. You can still explore the
+      shop and add items to your cart.
+    preview_seller: Seller applications are disabled in this preview.
+    preview_review: Review sample order
+    preview_checkout: This form is for display only. Do not enter personal details.
+    preview_finish: Order placement is disabled in preview
+    item_added: Added “{name}” to your cart
+    shop_options: Choose options
+    delivery_at_checkout: At checkout
+    save_address_first: Save your delivery address to see delivery options.
+    choose_delivery_first: Select a delivery option to see payment methods.
+    change_address: Edit address
+    product_code: SKU
+    gallery_zoom: Enlarge image
+    footer_top: Back to top
+    rfq_intro: Tell sellers what you need and how many. Sign in to request and
+      compare wholesale quotes.
+    reset_filters: Clear all filters
+    preview_label: Preview
+    preview_rfq: Quote requests are disabled in this preview. Explore products to
+      see wholesale quantities.
+    sort_oldest: Oldest
+    sort_name_desc: Name, Z to A
+    invalid_price_range: Minimum price must not exceed maximum price.
+    clear_filter: "Remove filter: {value}"
+    each: Unit price
+    review_cart: Review cart
+    shipping_hint: Delivery cost is confirmed after you choose your address and
+      delivery method.
+    cart_discount: Discount
+    cart_update: Updating cart
+    added_view_cart: View cart
+    signed_out_title: Sign in to your account
+    account_intro: Sign in to track your orders and manage your addresses.
+    register_intro: Create an account to keep your orders, addresses and quotes in one place.
+    account_browse: Continue as a guest
+    show_password: Show password
+    hide_password: Hide password
+    item_available: Available to order
+    no_delivery: No delivery options for this address yet. Please check the address.
+    image_prev: Previous image
+    image_next: Next image
+    saved_price: Price when saved
+    store_preferences: Shop preferences and services
+    listed_on: Listed on
+    pagination_label: Pagination
+    filter_size: Size

@@ -7,7 +7,7 @@ export function Skeleton({ className }: { className?: string }) {
 /** Loading states are designed, not a word: the shape of what is coming. */
 export function ProductCardSkeleton() {
   return (
-    <div className="rounded-2xl border border-line/90 bg-white p-3 shadow-card" aria-hidden="true">
+    <div className="rounded-2xl border border-line bg-white p-3" aria-hidden="true">
       <Skeleton className="mb-3 aspect-square w-full rounded-xl" />
       <Skeleton className="mb-2 h-4 w-4/5" />
       <Skeleton className="mb-3 h-4 w-2/5" />
@@ -19,7 +19,7 @@ export function ProductCardSkeleton() {
 
 export function ProductGridSkeleton({ count = 8, className }: { count?: number; className?: string }) {
   return (
-    <div className={cx("grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4", className)} role="status" aria-live="polite">
+    <div className={cx("grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4", className)} role="status" aria-live="polite">
       <span className="sr-only">…</span>
       {Array.from({ length: count }, (_, index) => <ProductCardSkeleton key={index} />)}
     </div>
@@ -42,11 +42,16 @@ export function RowSkeleton({ lines = 3 }: { lines?: number }) {
 
 export function HeroSkeleton() {
   return (
-    <div className="rounded-3xl bg-navy-950 p-8 md:p-12" role="status" aria-live="polite" aria-hidden="true">
-      <span className="sr-only">…</span>
-      <Skeleton className="mb-4 h-8 w-3/4 bg-white/10" />
-      <Skeleton className="mb-8 h-5 w-1/2 bg-white/10" />
-      <div className="flex gap-3"><Skeleton className="h-12 w-40 rounded-xl bg-white/10" /><Skeleton className="h-12 w-40 rounded-xl bg-white/10" /></div>
+    <div aria-hidden="true">
+      <Skeleton className="h-[21rem] rounded-2xl sm:h-[clamp(17rem,25.5vw,24.5rem)]" />
+      <div className="my-7 flex justify-between gap-5 overflow-hidden">
+        {Array.from({ length: 9 }, (_, index) => (
+          <div key={index} className="flex shrink-0 flex-col items-center gap-3">
+            <Skeleton className="size-[clamp(4.5rem,7.35vw,6.75rem)] rounded-full" />
+            <Skeleton className="h-3 w-16" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
