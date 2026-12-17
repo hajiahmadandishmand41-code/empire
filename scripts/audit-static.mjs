@@ -196,4 +196,11 @@ if (!migrationSteps.some((step) => String(step.run || '').includes('./bin/rails 
 if (!migrationSteps.some((step) => String(step.run || '').includes('./bin/rails db:seed') && step.if === 'inputs.seed_initial_data')) {
   fail('Initial production seed must be an explicitly selected, guarded one-time action');
 }
+const initialSeedStep = migrationSteps.find((step) => String(step.run || '').includes('./bin/rails db:seed') && step.if === 'inputs.seed_initial_data');
+if (initialSeedStep?.env?.STORE_COUNTRY !== 'AF' || initialSeedStep?.env?.STORE_LOCALE !== 'fa' || initialSeedStep?.env?.STORE_CURRENCY !== 'AFN') {
+  fail('Initial production Spree seed must provision Afghanistan defaults (AF / fa / AFN) before Empire-specific seeds run');
+}
+for (const variable of ['STORE_COUNTRY', 'STORE_LOCALE', 'STORE_CURRENCY']) {
+  if (!String(initialSeedStep?.run || '').includes(`--env ${variable}`)) fail(`Initial production seed must pass ${variable} into the one-time seed container`);
+}
 console.log(JSON.stringify({ status: 'PASS', translation_keys: keys.length, frontend_keys_checked: used.size, pashto: 'Draft (not offered)', core_operations_checked: contract.core.length, empire_operations: contract.empire.length, compose_builds: 'Empire server/Dockerfile', spree: contract.spree_version, schema_version: schemaVersion, empire_tables_in_schema: (schema.match(/create_table "empire_/g) || []).length, foreign_keys_resolved: foreignKeysChecked, render_blueprint: 'PASS', production_migration_gate: 'PASS' }));

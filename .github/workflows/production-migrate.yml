@@ -79,6 +79,9 @@ jobs:
           DATABASE_URL: ${{ secrets.NEON_MIGRATION_DATABASE_URL }}
           ADMIN_EMAIL: ${{ secrets.EMPIRE_ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.EMPIRE_ADMIN_PASSWORD }}
+          STORE_COUNTRY: AF
+          STORE_LOCALE: fa
+          STORE_CURRENCY: AFN
         run: |
           set -euo pipefail
           docker run --rm \
@@ -87,6 +90,9 @@ jobs:
             --env DATABASE_URL \
             --env ADMIN_EMAIL \
             --env ADMIN_PASSWORD \
+            --env STORE_COUNTRY \
+            --env STORE_LOCALE \
+            --env STORE_CURRENCY \
             "empire-backend-migration:${GITHUB_SHA}" \
             ./bin/rails db:seed
 
