@@ -3,4 +3,5 @@ node_modules
 .env*
 test-results
 playwright-report
-e2e
+e2e/*
+!e2e/navigation.ts
