@@ -27,7 +27,7 @@ gem 'spree_mcp', spree_version
 # Rails & Infrastructure
 gem 'aws-sdk-s3', require: false
 gem 'bootsnap', require: false
-gem 'image_processing', '~> 1.2'
+gem 'image_processing', '~> 2.3'
 gem 'lograge'
 gem 'pg', '~> 1.1'
 gem 'puma', '>= 5.0'
