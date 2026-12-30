@@ -4,9 +4,9 @@
 # and Frankfurt region. This Blueprint references that existing resource and
 # does not create or adopt a database. Free Postgres expires after 30 days.
 #
-# The Rails runtime receives only Render's internal connection string.
-# GitHub Actions migrations use a separate external TLS URL stored as the
-# EMPIRE_STAGING_DATABASE_URL secret in the protected empire-staging environment.
+# The Rails runtime receives Render's internal connection string.
+# Free Render instances cannot run pre-deploy commands or one-off jobs, so the
+# staging-only start script migrates via the same-region private network.
 services:
   - type: web
     name: empire-backend
@@ -18,8 +18,12 @@ services:
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
     healthCheckPath: /up
-    # Deploys are intentionally manual. Run the protected staging migration
-    # workflow first, review its PASS result, then deploy this service.
+    # One instance only. Free Render does not offer pre-deploy commands or
+    # one-off jobs; the staging start script runs db:migrate over the private
+    # Render network before starting Puma. This is staging-only, not production.
+    numInstances: 1
+    startCommand: /bin/sh /rails/bin/render-start
+    # Later pushes do not auto-deploy; the first Blueprint sync still deploys.
     autoDeployTrigger: 'off'
     envVars:
       - key: DATABASE_URL
