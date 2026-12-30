@@ -33,41 +33,50 @@ The Render Blueprint is `render.yaml`. It defines the Empire Backend service and
 
 - Render region: **Frankfurt**.
 - Render service: `empire-backend`, Docker build from the repository root using `server/Dockerfile`.
-- Auto-deploy: **off**. A staging deploy is a deliberate step after the staging database migration succeeds.
-- Current requested compute in the Blueprint: `free` (0.1 CPU / 512 MB RAM). This is **staging/smoke-test only**, not production. Render Free services sleep after 15 minutes without inbound traffic, may take about a minute to wake, have ephemeral filesystems, and share 750 free instance-hours per workspace/month. Free web services cannot use persistent disks or SSH/one-off jobs. Render may also suspend a Free service that initiates unusually high external traffic, including database or object-storage access. Spree/Rails memory and CPU fit are not yet proven; monitor OOM/restarts and upgrade before real customers or financial data.
+- Compute: **Free**, one instance only. This is staging/smoke-test only, not production.
+- Later push-triggered deploys: **off**. The first reviewed Blueprint sync still creates and deploys the service.
+- The service's startup command is `/bin/sh /rails/bin/render-start`. This script applies pending migrations using the database's internal URL before starting Puma.
+- Free Render services sleep after 15 minutes without traffic, have limited CPU/RAM and ephemeral filesystems, and cannot use persistent disks, SSH, pre-deploy commands, or one-off jobs. A free web service can initiate private-network requests to a datastore in the same region. Monitor memory, restarts, cold starts, and logs; do not use this arrangement for real customers or financial data. <https://render.com/docs/free> <https://render.com/docs/deploys> <https://render.com/docs/private-network>
 
 ### Render Postgres staging connection
 
-The CEO selected Render PostgreSQL for Empire, with the current scope restricted to free staging and no real customers. The separately created `empire-staging-db` resource is available in Frankfurt, PostgreSQL 18, 1 GB. It expires on **2027-01-29 UTC**, 30 days after creation. Free Postgres has no backups, no managed connection pooling, and can be restarted or unavailable during maintenance. Do not store real customer, seller, order, payment, or financial data in it. Export test data before expiration if it must be retained. <https://render.com/docs/free>
+The CEO selected Render PostgreSQL for Empire, restricted to free staging with no real customers. The separately created `empire-staging-db` is available in Frankfurt, PostgreSQL 18, 1 GB. It expires on **2027-01-29 UTC**. Free Postgres has no backups and may be unavailable during maintenance. Do not store real customer, seller, order, payment, or financial data in it. Export any test data needed before expiration. <https://render.com/docs/free>
 
-The Render Blueprint references this existing database through `fromDatabase` and exposes its internal connection URL as the Rails runtime `DATABASE_URL`. The GitHub Actions migration workflow uses the external URL with TLS (`sslmode=require`) stored as `EMPIRE_STAGING_DATABASE_URL` in the protected GitHub Environment `empire-staging`. **Important security limitation:** these two URLs currently use the same Render-managed default PostgreSQL user and password; the internal/external host difference is network-path separation, not database-role separation. This is accepted only for this disposable staging database with no real customer, seller, order, payment, or financial data. Before any production use, create a restricted runtime database role distinct from the migration/owner role, use that role only in the Render runtime `DATABASE_URL`, and keep elevated migration credentials only in a protected migration environment. This PR does not implement production role separation. Render's default external IP allowlist permits all source IPs, so the migration URL must remain a protected secret. Never put it in Vercel or expose it in browser code. <https://render.com/docs/blueprint-spec> <https://render.com/docs/postgresql-creating-connecting> <https://render.com/docs/postgresql-credentials>
+The Blueprint references this existing database through `fromDatabase` and passes its internal connection URL to the Backend as `DATABASE_URL`. The database currently has an empty external IP allowlist, so external clients such as GitHub-hosted runners cannot connect. **Do not open the database to all public IP addresses merely to make CI migrations work.** The Backend and database are both in Frankfurt and under the same Render workspace, so the Backend can use Render's private network; the Free instance can initiate that connection even though it cannot receive private network traffic. No external database URL or GitHub database secret is required for this staging setup. <https://render.com/docs/postgresql-creating-connecting> <https://render.com/docs/private-network>
 
-### Staging migration and initial admin
+**Important credential limitation:** the Render internal database URL currently uses the default database user. The internal and external hostnames are different network paths, not separate database roles. This is accepted only for this disposable, isolated staging database with no real data. Before production, create a restricted runtime role, use it only in the Backend runtime, and keep elevated migration credentials separate in a protected migration environment. This PR does not implement production role separation. <https://render.com/docs/postgresql-credentials>
 
-`.github/workflows/staging-migrate.yml` is manually dispatched from `main` and restricted to the protected `empire-staging` environment. Configure the environment with:
+### Staging migrations and optional initial seed
 
-- `EMPIRE_STAGING_DATABASE_URL`: the Render external connection URL with `sslmode=require`; this is used only by the GitHub-hosted migration runner.
-- `EMPIRE_ADMIN_EMAIL` and `EMPIRE_ADMIN_PASSWORD`: only needed when the one-time initial seed is explicitly selected.
+Render's Free plan does not provide pre-deploy commands or one-off jobs. To stay within the CEO's free-only constraint, `server/bin/render-start` runs `./bin/rails db:migrate` at each service startup, then starts the Rails server. Rails does nothing when the schema is already current. The Blueprint pins the service to one instance. This is a deliberate **staging-only compromise**; production should use a separately controlled migration task, not web-process startup migrations. <https://render.com/docs/deploys> <https://render.com/docs/free>
 
-The workflow builds the pinned Backend image, runs migrations, and optionally seeds an empty database. The seed refuses to run if a Spree store already exists and passes Afghanistan defaults (`AF`, `fa`, `AFN`) into Spree's first-run provisioning. The initial seed is not enabled by default. Do not create the admin until the CEO supplies the intended admin email and stores the password directly in GitHub Environment Secrets.
+Initial seed is optional and disabled by default. For a first-run staging seed only:
+
+1. In the Render Backend service environment, set `EMPIRE_STAGING_SEED_INITIAL_DATA=true`.
+2. Add `ADMIN_EMAIL` and `ADMIN_PASSWORD` as secret environment variables directly in Render. Never send the password in chat.
+3. Deploy the staging service. The startup script checks whether a Spree store already exists. It runs `db:seed` only when no store exists, with Afghanistan defaults (`AF`, `fa`, `AFN`).
+4. After a successful seed, remove `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the Render environment and set `EMPIRE_STAGING_SEED_INITIAL_DATA=false`. The script also unsets these values before starting the long-lived Rails process, so the application process does not inherit the bootstrap password.
+5. If a Spree store already exists, the script skips seeding. Do not use this mechanism to overwrite or reseed an existing store.
+
+The free service has no shell/one-off command feature. If this guarded startup seed is unsuitable, use a paid one-off task or a separately approved temporary migration runner; that would require a separate cost/security decision.
 
 ### Production boundary
 
-The existing `.github/workflows/production-migrate.yml` remains unchanged and still refers to the legacy Neon secret. It is not part of this Render staging setup and must not be run as part of staging work. A production database migration workflow, production Render service, production data migration, DNS/domain activation, and any merge into `main` require separate CEO approval.
+The existing `.github/workflows/production-migrate.yml` remains unchanged and still refers to the legacy Neon secret. It is not part of this Render staging setup and must not be run for staging. A production database migration workflow, production Render service, production data migration, DNS/domain activation, and any merge into `main` require separate CEO approval.
 
-No Render Backend service has been created or deployed yet. The existing Blueprint `empire-free-staging` is still un-applied; the current PR prepares its staging database reference and workflow. Review the Render plan before approving the Blueprint sync.
+No Render Backend service has been created or deployed yet. The existing Blueprint `empire-free-staging` remains unapplied. Its latest plan proposes only one Free Frankfurt web service and references the existing staging database; review the plan before approving the Blueprint sync.
 
 ### Initial staging rollout
 
-1. Configure the GitHub Environment `empire-staging` and set `EMPIRE_STAGING_DATABASE_URL` to the Render **external** connection URL with TLS (`sslmode=require`). Do not send the URL in chat. No admin secrets are needed for a migration-only run.
-2. Wait until the infrastructure PR is reviewed, all required CI checks pass, and the CEO separately approves its merge. The staging migration workflow is intentionally available from `main` only.
-3. From `main`, manually run **Staging Database Migration** with `seed_initial_data=false`. Do not create the Render Backend service yet. Continue only after the workflow reports a genuine `PASS`.
-4. Only if an initial admin account is needed, add `EMPIRE_ADMIN_EMAIL` and `EMPIRE_ADMIN_PASSWORD` directly to the protected GitHub Environment Secrets. Then run the guarded one-time seed on the empty staging database; never send the password in chat.
-5. After migration (and optional one-time seed) succeeds, plan the Render Blueprint and inspect the proposed change. It must create only the free Frankfurt `empire-backend` web service and reference the existing `empire-staging-db`; it must not create or modify production resources. Approve the Blueprint sync only after reviewing that exact plan.
-6. The initial service deployment is part of creating the Blueprint-managed service. `autoDeployTrigger: off` prevents later automatic deployments on pushes; it does not replace the initial deployment. Verify the first deploy, `/up`, database connectivity, authentication, seller isolation, and logs. Do not run migrations from the web service.
-7. Export any needed test data before 2027-01-29. Upgrade or recreate a fresh staging database only after an explicit decision; never use this Free database for production.
+1. Complete review and required CI checks. The PR must then receive the CEO's separate approval before merging into `main`.
+2. After merge, point the Blueprint back to `main`, keep auto-sync off, and create a fresh plan.
+3. Review the plan: it must create only the Free Frankfurt `empire-backend` service, one instance, and reference the existing `empire-staging-db`. No second database or production resource may be created or changed.
+4. Approve that exact Blueprint plan. The initial service deployment will run `server/bin/render-start`, which migrates the database over Render's private network before Puma starts.
+5. Verify the deploy logs, `/up`, database connectivity, authentication setup, seller isolation, memory usage, and restarts. No migration is claimed as successful until logs and health checks prove it.
+6. Run the guarded optional seed only if an initial Admin account/store is required, following the steps above.
+7. Export any required test data before **2027-01-29 UTC**. Never promote this Free database or shared-role configuration to production.
 
-The Vercel projects still have their previous environment-variable records, including legacy Neon/AWS entries. They have not been removed because the authoritative storage and credential usage has not yet been verified. No Vercel secret values were read.
+No Vercel project environment variables, domains, SSO settings, or production resources are changed by this staging setup. Existing frontend Neon/AWS environment records remain untouched until their ownership and use are verified.
 
 ## Cross-origin Admin and Seller Dashboards
 
@@ -123,7 +132,7 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 - [ ] Runtime URL exists only in Render; migrator URL exists only in the protected GitHub Actions environment
 - [ ] GitHub environment `empire-production` has required reviewers and correct secrets
 - [ ] Backup/restore tested before real customer or financial data is loaded
-- [ ] Render service deployed manually only after migration workflow passes
+- [ ] Production Render service deployed manually only after a separately protected migration task passes
 - [ ] Real `SECRET_KEY_BASE` and encryption keys generated, backed up, never rotated after data is encrypted
 - [ ] `RAILS_FORCE_SSL` / `RAILS_ASSUME_SSL` true; canonical host verified (Render hostname fallback or explicit `SPREE_HOST`)
 - [ ] CORS allows only the exact approved Admin and Seller dashboard origins; Storefront API requests stay same-origin through the Next.js rewrite unless that design is deliberately changed
