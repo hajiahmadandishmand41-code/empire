@@ -38,59 +38,36 @@ The Render Blueprint is `render.yaml`. It defines only the Empire Backend servic
 
 ### Render Postgres staging connection
 
-The CEO selected Render PostgreSQL for Empire, with the current scope restricted to free staging and no real customers. The free database `empire-staging-db` is in Frankfurt, PostgreSQL 18, 1 GB, and expires 30 days after creation (2027-01-29 UTC). It has no backups, managed connection pooling, or production durability. Do not store real customer, seller, order, payment, or financial data in it.
+The CEO selected Render PostgreSQL for Empire, with the current scope restricted to free staging and no real customers. The separately created `empire-staging-db` resource is available in Frankfurt, PostgreSQL 18, 1 GB. It expires on **2027-01-29 UTC**, 30 days after creation. Free Postgres has no backups, no managed connection pooling, and can be restarted or unavailable during maintenance. Do not store real customer, seller, order, payment, or financial data in it. Export test data before expiration if it must be retained. <https://render.com/docs/free>
 
-The Rails service receives the internal connection string via Render Blueprint `fromDatabase`. GitHub Actions must use the database's external URL with TLS (`sslmode=require`) stored only as `EMPIRE_STAGING_DATABASE_URL` in the protected GitHub Environment `empire-staging`. Never put this URL in Vercel or the Render runtime environment.
+The Render Blueprint references this existing database through `fromDatabase` and exposes only its internal connection string as the Rails runtime `DATABASE_URL`. The GitHub Actions migration workflow must use the database's external URL with TLS (`sslmode=require`) stored only as `EMPIRE_STAGING_DATABASE_URL` in the protected GitHub Environment `empire-staging`. Never put this URL in Vercel or the Render runtime environment. <https://render.com/docs/blueprint-spec> <https://render.com/docs/postgresql-creating-connecting>
 
+### Staging migration and initial admin
 
-The Neon integration remains installed through **Vercel Marketplace** in the `eshop4` team, but it is not the selected database for the Empire staging environment. The live Vercel account configuration identifies the integration as `neon`, installation source `marketplace`, and billing plan `Free`. Environment metadata on the three Empire Vercel projects includes Marketplace-managed PostgreSQL credentials and Neon storage credentials. Secret values were not read.
+`.github/workflows/staging-migrate.yml` is manually dispatched from `main` and restricted to the protected `empire-staging` environment. Configure the environment with:
 
-This confirms the Marketplace integration and its injected environment records; it does **not** by itself verify the database schema, the selected Neon region, existing production data, role privileges, or which project/branch is the authoritative Empire database. The standalone Neon account connected to the assistant is a different account and must not be used to infer the Marketplace resource's contents.
+- `EMPIRE_STAGING_DATABASE_URL`: the Render external connection URL with `sslmode=require`; this is used only by the GitHub-hosted migration runner.
+- `EMPIRE_ADMIN_EMAIL` and `EMPIRE_ADMIN_PASSWORD`: only needed when the one-time initial seed is explicitly selected.
 
-Do not connect the legacy Neon resource to the staging Backend. Its contents and authority remain unverified. The production migration workflow still contains the old Neon secret name and is not part of this staging setup; any production database migration changes require separate CEO approval.
+The workflow builds the pinned Backend image, runs migrations, and optionally seeds an empty database. The seed refuses to run if a Spree store already exists and passes Afghanistan defaults (`AF`, `fa`, `AFN`) into Spree's first-run provisioning. The initial seed is not enabled by default. Do not create the admin until the CEO supplies the intended admin email and stores the password directly in GitHub Environment Secrets.
 
-Before any future production database decision:
-1. Identify whether the legacy Marketplace Neon project contains authoritative production data. Verify its region; the current integration metadata inspected through Vercel did not expose the selected region.
-2. Verify that the database contains the intended Empire/Spree schema and determine whether it is empty or contains customer/order/financial data. Never run the optional initial seed against a database that already has a Spree store.
-3. Verify a least-privilege runtime role for Rails and a separate migration-owner role for the protected GitHub Actions workflow. Do not use an owner/admin URL as the Rails runtime credential.
-4. Use a direct/unpooled connection string initially unless pooled Neon connections have been explicitly tested with Rails, Active Record, Solid Queue, Solid Cache and Solid Cable. Require TLS.
-5. The Marketplace also injects S3-compatible storage credentials. The Rails storage configuration needs the bucket name (`AWS_BUCKET`) as well as the Marketplace endpoint, region and credentials. The bucket name is not present in the inspected environment-key inventory; confirm it in the Marketplace resource before enabling uploads.
+### Production boundary
 
-Do not create a replacement Render Postgres database. Do not use credentials from the assistant's separately connected Neon account.
+The existing `.github/workflows/production-migrate.yml` remains unchanged and still refers to the legacy Neon secret. It is not part of this Render staging setup and must not be run as part of staging work. A production database migration workflow, production Render service, production data migration, DNS/domain activation, and any merge into `main` require separate CEO approval.
 
-### Render environment
+No Render Backend service has been created or deployed yet. The existing Blueprint `empire-free-staging` is still un-applied; the current PR prepares its staging database reference and workflow. Review the Render plan before approving the Blueprint sync.
 
-The Blueprint generates `SECRET_KEY_BASE`, the three `ACTIVE_RECORD_ENCRYPTION_*` keys and the Mission Control password. Preserve these values; never rotate encryption keys after data is encrypted.
+### Initial staging rollout
 
-For staging, do not set `DATABASE_URL` manually: the Render Blueprint references the existing Render Postgres database. Keep the external migration URL only in the protected GitHub Actions environment. The Rails app falls back to Render's `RENDER_EXTERNAL_HOSTNAME` when `SPREE_HOST` is not set.
+1. Configure the GitHub Environment `empire-staging` and set `EMPIRE_STAGING_DATABASE_URL` to the external Render URL with TLS. Do not send the URL in chat.
+2. Wait until the infrastructure PR is merged after review; then plan the existing Render Blueprint and inspect the exact resource changes.
+3. Approve only the free Frankfurt staging Backend service; do not change production resources.
+4. Run the staging migration workflow from `main` with `seed_initial_data=false` first.
+5. Only when an initial admin account is required, set `EMPIRE_ADMIN_EMAIL` and `EMPIRE_ADMIN_PASSWORD` directly in GitHub Environment Secrets, then run the guarded one-time seed on the empty staging database.
+6. Deploy the Backend manually after migrations succeed. Verify `/up`, database connectivity, authentication, seller isolation, and logs. Expect cold starts and limited RAM/CPU.
+7. Export any needed test data before 2027-01-29. Upgrade or recreate a fresh staging database only after an explicit decision; never use this Free database for production.
 
-For persistent uploads on the Free Render instance, configure the Marketplace S3-compatible storage credentials and verified `AWS_BUCKET`. Do not rely on local Active Storage files: Render Free's filesystem is ephemeral.
-
-### Protected production migrations
-
-Production schema changes are run by `.github/workflows/production-migrate.yml`, manually dispatched from `main`.
-
-Before using it, a repository administrator must create the GitHub Actions environment named `empire-production`, configure required reviewers, and add these environment secrets:
-
-- `NEON_MIGRATION_DATABASE_URL`: direct/unpooled Neon URL for `empire_migrator`.
-- `EMPIRE_ADMIN_EMAIL` and `EMPIRE_ADMIN_PASSWORD`: only needed for the one-time initial seed.
-
-The workflow builds the exact Backend Docker image and runs the migration command against Neon from the protected GitHub runner. It never places the migrator URL into Render. For a new, empty database, select the optional `seed_initial_data` input once; the workflow refuses to seed if a Spree store already exists. The Empire seed updates the default store configuration, so it must not be used as a routine deployment command.
-
-After the migration workflow reports **PASS**, manually deploy `empire-backend` in Render. The Blueprint has auto-deploy disabled to prevent a code push from deploying before the migration step.
-
-### Initial production setup and rollout
-
-1. Verify the existing Vercel Marketplace Neon project/branch, region, schema, existing data and role privileges; do not create another database by assumption.
-2. Confirm the Marketplace S3 bucket and storage configuration before enabling product uploads.
-3. Create/verify the GitHub environment `empire-production`, required reviewers and migration secrets.
-4. Plan and review the Render Free Blueprint. Treat it as staging only; review the resource plan and required manual values before approval.
-5. Set the verified least-privilege runtime `DATABASE_URL` in Render; keep the migration-owner URL only in GitHub Actions.
-6. Run protected migrations only after confirming the database target and backup state. Use initial seed only on a new, empty database.
-7. Deploy and smoke-test the Free service; test health, auth, seller isolation, uploads, background jobs and cold starts. Do not load real customer or financial data.
-8. Before production, upgrade compute and complete backup/restore, security, API connectivity, monitoring and domain checks. Never configure a database URL in a frontend.
-
-Do not migrate or relabel existing financial/customer data without first locating the actual Marketplace Neon database and taking a verified backup. On 2026-12-16, the selected Render workspace contained three unrelated web services, no Empire Backend service, no Render Postgres instance and no approved Blueprint.
+The Vercel projects still have their previous environment-variable records, including legacy Neon/AWS entries. They have not been removed because the authoritative storage and credential usage has not yet been verified. No Vercel secret values were read.
 
 ## Cross-origin Admin and Seller Dashboards
 
