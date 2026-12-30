@@ -21,8 +21,7 @@ services:
     # One instance only. Free Render does not offer pre-deploy commands or
     # one-off jobs; the staging start script runs db:migrate over the private
     # Render network before starting Puma. This is staging-only, not production.
-    numInstances: 1
-    startCommand: /bin/sh /rails/bin/render-start
+    dockerCommand: /bin/sh /rails/bin/render-start
     # Later pushes do not auto-deploy; the first Blueprint sync still deploys.
     autoDeployTrigger: 'off'
     envVars:
