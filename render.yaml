@@ -18,7 +18,7 @@ services:
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
     healthCheckPath: /up
-    # Deploys are intentionally manual. Run the protected production migration
+    # Deploys are intentionally manual. Run the protected staging migration
     # workflow first, review its PASS result, then deploy this service.
     autoDeployTrigger: 'off'
     envVars:
