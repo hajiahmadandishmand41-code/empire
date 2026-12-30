@@ -1,12 +1,12 @@
-# Render Blueprint for Empire's central Rails / Spree API.
+# Render Blueprint for Empire's isolated free staging Rails / Spree API.
 #
-# Neon is the production PostgreSQL provider. Do not add a Render Postgres
-# resource here. The runtime DATABASE_URL belongs to the least-privilege
-# empire_app role and is the only database credential exposed to the service.
+# The free staging database is created separately in the same Render workspace
+# and Frankfurt region. This Blueprint references that existing resource and
+# does not create or adopt a database. Free Postgres expires after 30 days.
 #
-# Database migrations run from the protected GitHub Actions environment
-# (NEON_MIGRATION_DATABASE_URL), not from this long-running service. This keeps
-# the elevated migration credential out of the Rails runtime process.
+# The Rails runtime receives only Render's internal connection string.
+# GitHub Actions migrations use a separate external TLS URL stored as the
+# EMPIRE_STAGING_DATABASE_URL secret in the protected empire-staging environment.
 services:
   - type: web
     name: empire-backend
@@ -23,7 +23,9 @@ services:
     autoDeployTrigger: 'off'
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: empire-staging-db
+          property: connectionString
       - key: SECRET_KEY_BASE
         generateValue: true
       # Generate these once and preserve them permanently after encryption.
