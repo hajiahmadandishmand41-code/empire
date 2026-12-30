@@ -29,18 +29,18 @@ The Spree CLI (`npx spree …`) wraps the local compose files for humans; CI cal
 
 ## Backend on Render with Render Postgres (free staging only)
 
-The Render Blueprint is `render.yaml`. It defines only the Empire Backend service; it does **not** create a Render Postgres database.
+The Render Blueprint is `render.yaml`. It defines the Empire Backend service and references the already-created `empire-staging-db`; it does **not** create or adopt a database resource.
 
 - Render region: **Frankfurt**.
 - Render service: `empire-backend`, Docker build from the repository root using `server/Dockerfile`.
-- Auto-deploy: **off**. A production deploy is a deliberate step after a successful database migration.
+- Auto-deploy: **off**. A staging deploy is a deliberate step after the staging database migration succeeds.
 - Current requested compute in the Blueprint: `free` (0.1 CPU / 512 MB RAM). This is **staging/smoke-test only**, not production. Render Free services sleep after 15 minutes without inbound traffic, may take about a minute to wake, have ephemeral filesystems, and share 750 free instance-hours per workspace/month. Free web services cannot use persistent disks or SSH/one-off jobs. Render may also suspend a Free service that initiates unusually high external traffic, including database or object-storage access. Spree/Rails memory and CPU fit are not yet proven; monitor OOM/restarts and upgrade before real customers or financial data.
 
 ### Render Postgres staging connection
 
 The CEO selected Render PostgreSQL for Empire, with the current scope restricted to free staging and no real customers. The separately created `empire-staging-db` resource is available in Frankfurt, PostgreSQL 18, 1 GB. It expires on **2027-01-29 UTC**, 30 days after creation. Free Postgres has no backups, no managed connection pooling, and can be restarted or unavailable during maintenance. Do not store real customer, seller, order, payment, or financial data in it. Export test data before expiration if it must be retained. <https://render.com/docs/free>
 
-The Render Blueprint references this existing database through `fromDatabase` and exposes only its internal connection string as the Rails runtime `DATABASE_URL`. The GitHub Actions migration workflow must use the database's external URL with TLS (`sslmode=require`) stored only as `EMPIRE_STAGING_DATABASE_URL` in the protected GitHub Environment `empire-staging`. Never put this URL in Vercel or the Render runtime environment. <https://render.com/docs/blueprint-spec> <https://render.com/docs/postgresql-creating-connecting>
+The Render Blueprint references this existing database through `fromDatabase` and exposes only its internal connection string as the Rails runtime `DATABASE_URL`. The GitHub Actions migration workflow must use the database's external URL with TLS (`sslmode=require`) stored only as `EMPIRE_STAGING_DATABASE_URL` in the protected GitHub Environment `empire-staging`. Render's default external IP allowlist permits all source IPs, so this URL must remain a protected secret with a strong generated database password. Never put this URL in Vercel or the Render runtime environment. <https://render.com/docs/blueprint-spec> <https://render.com/docs/postgresql-creating-connecting>
 
 ### Staging migration and initial admin
 
