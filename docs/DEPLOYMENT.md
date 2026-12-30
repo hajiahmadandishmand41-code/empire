@@ -59,12 +59,12 @@ No Render Backend service has been created or deployed yet. The existing Bluepri
 
 ### Initial staging rollout
 
-1. Configure the GitHub Environment `empire-staging` and set `EMPIRE_STAGING_DATABASE_URL` to the external Render URL with TLS. Do not send the URL in chat.
-2. Wait until the infrastructure PR is merged after review; then plan the existing Render Blueprint and inspect the exact resource changes.
-3. Approve only the free Frankfurt staging Backend service; do not change production resources.
-4. Run the staging migration workflow from `main` with `seed_initial_data=false` first.
-5. Only when an initial admin account is required, set `EMPIRE_ADMIN_EMAIL` and `EMPIRE_ADMIN_PASSWORD` directly in GitHub Environment Secrets, then run the guarded one-time seed on the empty staging database.
-6. Deploy the Backend manually after migrations succeed. Verify `/up`, database connectivity, authentication, seller isolation, and logs. Expect cold starts and limited RAM/CPU.
+1. Configure the GitHub Environment `empire-staging` and set `EMPIRE_STAGING_DATABASE_URL` to the Render **external** connection URL with TLS (`sslmode=require`). Do not send the URL in chat. No admin secrets are needed for a migration-only run.
+2. Wait until the infrastructure PR is reviewed, all required CI checks pass, and the CEO separately approves its merge. The staging migration workflow is intentionally available from `main` only.
+3. From `main`, manually run **Staging Database Migration** with `seed_initial_data=false`. Do not create the Render Backend service yet. Continue only after the workflow reports a genuine `PASS`.
+4. Only if an initial admin account is needed, add `EMPIRE_ADMIN_EMAIL` and `EMPIRE_ADMIN_PASSWORD` directly to the protected GitHub Environment Secrets. Then run the guarded one-time seed on the empty staging database; never send the password in chat.
+5. After migration (and optional one-time seed) succeeds, plan the Render Blueprint and inspect the proposed change. It must create only the free Frankfurt `empire-backend` web service and reference the existing `empire-staging-db`; it must not create or modify production resources. Approve the Blueprint sync only after reviewing that exact plan.
+6. The initial service deployment is part of creating the Blueprint-managed service. `autoDeployTrigger: off` prevents later automatic deployments on pushes; it does not replace the initial deployment. Verify the first deploy, `/up`, database connectivity, authentication, seller isolation, and logs. Do not run migrations from the web service.
 7. Export any needed test data before 2027-01-29. Upgrade or recreate a fresh staging database only after an explicit decision; never use this Free database for production.
 
 The Vercel projects still have their previous environment-variable records, including legacy Neon/AWS entries. They have not been removed because the authoritative storage and credential usage has not yet been verified. No Vercel secret values were read.
