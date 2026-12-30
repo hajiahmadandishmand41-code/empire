@@ -175,10 +175,10 @@ if (empireBackend.runtime !== 'docker' || empireBackend.dockerfilePath !== './se
 if (empireBackend.region !== 'frankfurt' || empireBackend.plan !== 'free') {
   fail('Render Backend must use the Frankfurt / Free plan for staging; production compute requires a separate explicit infrastructure decision');
 }
-if (empireBackend.numInstances !== 1) fail('Free staging Backend must remain a single instance');
+if (empireBackend.numInstances !== undefined) fail('Do not set numInstances at the service root; free staging stays on its single-instance plan');
 if (empireBackend.autoDeployTrigger !== 'off') fail('Render Backend auto-deploy must remain off after the initial, reviewed staging sync');
 if (empireBackend.preDeployCommand) fail('Free Render staging must not rely on paid-only pre-deploy commands');
-if (empireBackend.startCommand !== '/bin/sh /rails/bin/render-start') fail('Render Backend must use the audited private-network staging startup script');
+if (empireBackend.dockerCommand !== '/bin/sh /rails/bin/render-start') fail('Render Backend must use the audited Docker command for private-network staging migrations');
 if ((renderBlueprint.databases || []).length) fail('The staging Postgres instance is pre-created and must not be duplicated by this Blueprint');
 const renderEnvVars = new Map((empireBackend.envVars || []).map((entry) => [entry.key, entry]));
 const databaseReference = renderEnvVars.get('DATABASE_URL')?.fromDatabase;
