@@ -1,0 +1,41 @@
+#!/bin/sh
+# Render-only startup command for the disposable Free staging service.
+# Free Render web services cannot use pre-deploy commands or one-off jobs.
+set -eu
+
+cd /rails
+
+echo "[Empire staging] Applying pending database migrations over Render's private network."
+./bin/rails db:migrate
+
+# Optional first-run seed. Credentials are required only when the database has
+# no Spree store. They are removed from this shell before the long-lived web
+# server is exec'd, so the application process does not inherit the admin
+# password. The store-exists guard prevents reseeding on later restarts/wakes.
+if [ "${EMPIRE_STAGING_SEED_INITIAL_DATA:-false}" = "true" ]; then
+  store_exists="$(./bin/rails runner 'print(Spree::Store.exists? ? "true" : "false")')"
+  case "$store_exists" in
+    true)
+      echo "[Empire staging] A Spree store already exists; skipping initial seed."
+      ;;
+    false)
+      : "${ADMIN_EMAIL:?Set ADMIN_EMAIL in the Render service environment for the one-time staging seed.}"
+      : "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the Render service environment for the one-time staging seed.}"
+      export STORE_COUNTRY=AF
+      export STORE_LOCALE=fa
+      export STORE_CURRENCY=AFN
+      echo "[Empire staging] Creating the initial Spree store and Afghanistan reference data."
+      ./bin/rails db:seed
+      ;;
+    *)
+      echo "[Empire staging] Could not determine whether a Spree store exists; refusing to seed." >&2
+      exit 1
+      ;;
+  esac
+fi
+
+# Do not pass the optional bootstrap credentials to the long-lived Rails process.
+unset EMPIRE_STAGING_SEED_INITIAL_DATA ADMIN_EMAIL ADMIN_PASSWORD
+unset STORE_COUNTRY STORE_LOCALE STORE_CURRENCY
+
+exec ./bin/rails server -b 0.0.0.0

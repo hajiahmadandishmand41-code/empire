@@ -160,9 +160,10 @@ for (const match of schema.matchAll(/add_foreign_key "([^"]+)", "([^"]+)"((?:, [
   }
   foreignKeysChecked += 1;
 }
-// Infrastructure guard: the Render service must connect to external Neon,
-// keep the elevated migration credential out of its runtime environment, and
-// avoid deploying automatically before the protected migration workflow passes.
+// Infrastructure guard: the free staging Backend uses the existing Frankfurt
+// Render Postgres instance via its private connection string. Free Render web
+// services cannot use pre-deploy commands or one-off jobs, so a staging-only
+// start script runs migrations before Puma over the same-region private network.
 const renderBlueprintDocument = YAML.parseDocument(read('render.yaml'), { uniqueKeys: true });
 if (renderBlueprintDocument.errors.length) fail(`render.yaml: ${renderBlueprintDocument.errors.map((e) => e.message).join('; ')}`);
 const renderBlueprint = renderBlueprintDocument.toJS();
@@ -174,14 +175,42 @@ if (empireBackend.runtime !== 'docker' || empireBackend.dockerfilePath !== './se
 if (empireBackend.region !== 'frankfurt' || empireBackend.plan !== 'free') {
   fail('Render Backend must use the Frankfurt / Free plan for staging; production compute requires a separate explicit infrastructure decision');
 }
-if (empireBackend.autoDeployTrigger !== 'off') fail('Render Backend auto-deploy must remain off until production migration is manually verified');
-if (empireBackend.preDeployCommand) fail('Do not run migrations with the elevated migrator credential in the long-running Render service environment');
-if ((renderBlueprint.databases || []).length) fail('Neon is the selected database; render.yaml must not provision a Render Postgres database');
+if (empireBackend.numInstances !== undefined) fail('Do not set numInstances at the service root; free staging stays on its single-instance plan');
+if (empireBackend.autoDeployTrigger !== 'off') fail('Render Backend auto-deploy must remain off after the initial, reviewed staging sync');
+if (empireBackend.preDeployCommand) fail('Free Render staging must not rely on paid-only pre-deploy commands');
+if (empireBackend.dockerCommand !== '/bin/sh /rails/bin/render-start') fail('Render Backend must use the audited Docker command for private-network staging migrations');
+if ((renderBlueprint.databases || []).length) fail('The staging Postgres instance is pre-created and must not be duplicated by this Blueprint');
 const renderEnvVars = new Map((empireBackend.envVars || []).map((entry) => [entry.key, entry]));
-if (renderEnvVars.get('DATABASE_URL')?.sync !== false) fail('Render DATABASE_URL must be a manually supplied secret (sync: false)');
-if (renderEnvVars.has('NEON_MIGRATION_DATABASE_URL')) fail('The elevated Neon migrator URL must never be available to the Render runtime process');
+const databaseReference = renderEnvVars.get('DATABASE_URL')?.fromDatabase;
+if (databaseReference?.name !== 'empire-staging-db' || databaseReference?.property !== 'connectionString') {
+  fail('Render DATABASE_URL must reference the existing empire-staging-db internal connection string');
+}
+if (renderEnvVars.has('NEON_MIGRATION_DATABASE_URL') || renderEnvVars.has('EMPIRE_STAGING_DATABASE_URL')) {
+  fail('External/elevated migration credentials must never be available to the Render runtime process');
+}
 if (renderEnvVars.has('SPREE_HOST') && renderEnvVars.get('SPREE_HOST')?.sync !== false) {
   fail('SPREE_HOST must be a manually supplied deployment value when configured; otherwise Rails may use Render hostname fallback');
+}
+const renderStart = read('server/bin/render-start');
+const migrationIndex = renderStart.indexOf('./bin/rails db:migrate');
+const seedGuardIndex = renderStart.indexOf('Spree::Store.exists?');
+const seedIndex = renderStart.indexOf('./bin/rails db:seed');
+const unsetCredentialsIndex = renderStart.indexOf('unset EMPIRE_STAGING_SEED_INITIAL_DATA ADMIN_EMAIL ADMIN_PASSWORD');
+const serverStartIndex = renderStart.indexOf('exec ./bin/rails server -b 0.0.0.0');
+if (migrationIndex < 0 || serverStartIndex < 0 || migrationIndex > serverStartIndex) {
+  fail('Render staging startup must run db:migrate before starting the Rails server');
+}
+if (seedGuardIndex < 0 || seedIndex < 0 || seedGuardIndex > seedIndex) {
+  fail('Optional staging seed must check Spree::Store.exists? before running db:seed');
+}
+if (unsetCredentialsIndex < 0 || serverStartIndex < 0 || unsetCredentialsIndex > serverStartIndex) {
+  fail('One-time staging admin credentials must be unset before the long-lived Rails server starts');
+}
+for (const [variable, expected] of [['STORE_COUNTRY', 'AF'], ['STORE_LOCALE', 'fa'], ['STORE_CURRENCY', 'AFN']]) {
+  if (!renderStart.includes(`export ${variable}=${expected}`)) fail(`Staging seed must set ${variable}=${expected}`);
+}
+if (fs.existsSync(path.join(root, '.github/workflows/staging-migrate.yml'))) {
+  fail('Do not use an external GitHub runner for this free staging database; run migrations over the Render private network');
 }
 
 const productionMigrationDocument = YAML.parseDocument(read('.github/workflows/production-migrate.yml'), { uniqueKeys: true });

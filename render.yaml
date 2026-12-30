@@ -1,12 +1,12 @@
-# Render Blueprint for Empire's central Rails / Spree API.
+# Render Blueprint for Empire's isolated free staging Rails / Spree API.
 #
-# Neon is the production PostgreSQL provider. Do not add a Render Postgres
-# resource here. The runtime DATABASE_URL belongs to the least-privilege
-# empire_app role and is the only database credential exposed to the service.
+# The free staging database is created separately in the same Render workspace
+# and Frankfurt region. This Blueprint references that existing resource and
+# does not create or adopt a database. Free Postgres expires after 30 days.
 #
-# Database migrations run from the protected GitHub Actions environment
-# (NEON_MIGRATION_DATABASE_URL), not from this long-running service. This keeps
-# the elevated migration credential out of the Rails runtime process.
+# The Rails runtime receives Render's internal connection string.
+# Free Render instances cannot run pre-deploy commands or one-off jobs, so the
+# staging-only start script migrates via the same-region private network.
 services:
   - type: web
     name: empire-backend
@@ -18,12 +18,17 @@ services:
     dockerfilePath: ./server/Dockerfile
     dockerContext: .
     healthCheckPath: /up
-    # Deploys are intentionally manual. Run the protected production migration
-    # workflow first, review its PASS result, then deploy this service.
+    # One instance only. Free Render does not offer pre-deploy commands or
+    # one-off jobs; the staging start script runs db:migrate over the private
+    # Render network before starting Puma. This is staging-only, not production.
+    dockerCommand: /bin/sh /rails/bin/render-start
+    # Later pushes do not auto-deploy; the first Blueprint sync still deploys.
     autoDeployTrigger: 'off'
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: empire-staging-db
+          property: connectionString
       - key: SECRET_KEY_BASE
         generateValue: true
       # Generate these once and preserve them permanently after encryption.
