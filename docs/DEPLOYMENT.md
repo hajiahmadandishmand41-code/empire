@@ -35,7 +35,7 @@ The Render Blueprint is `render.yaml`. It defines the Empire Backend service and
 - Render service: `empire-backend`, Docker build from the repository root using `server/Dockerfile`.
 - Compute: **Free**, one instance only. This is staging/smoke-test only, not production.
 - Later push-triggered deploys: **off**. The first reviewed Blueprint sync still creates and deploys the service.
-- The service's startup command is `/bin/sh /rails/bin/render-start`. This script applies pending migrations using the database's internal URL before starting Puma.
+- The service's startup command is `/bin/sh /rails/bin/render-start` (configured as the Docker `dockerCommand`). This script applies pending migrations using the database's internal URL before starting Puma.
 - Free Render services sleep after 15 minutes without traffic, have limited CPU/RAM and ephemeral filesystems, and cannot use persistent disks, SSH, pre-deploy commands, or one-off jobs. A free web service can initiate private-network requests to a datastore in the same region. Monitor memory, restarts, cold starts, and logs; do not use this arrangement for real customers or financial data. <https://render.com/docs/free> <https://render.com/docs/deploys> <https://render.com/docs/private-network>
 
 ### Render Postgres staging connection
