@@ -79,6 +79,14 @@ jobs:
           DATABASE_URL: ${{ secrets.NEON_MIGRATION_DATABASE_URL }}
           ADMIN_EMAIL: ${{ secrets.EMPIRE_ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.EMPIRE_ADMIN_PASSWORD }}
+          # Spree 6.0.4's Spree::Seeds::AdminUser calls
+          # Spree::Stores::ProvisionDefaults when the first admin is created.
+          # Without these, the default market, warehouse and delivery zones are
+          # provisioned for the US before Empire's seed can set AF/AFN. The
+          # Empire seed updates Store columns, not those dependent records.
+          STORE_COUNTRY: AF
+          STORE_LOCALE: fa
+          STORE_CURRENCY: AFN
         run: |
           set -euo pipefail
           docker run --rm \
@@ -87,6 +95,9 @@ jobs:
             --env DATABASE_URL \
             --env ADMIN_EMAIL \
             --env ADMIN_PASSWORD \
+            --env STORE_COUNTRY \
+            --env STORE_LOCALE \
+            --env STORE_CURRENCY \
             "empire-backend-migration:${GITHUB_SHA}" \
             ./bin/rails db:seed
 

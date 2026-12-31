@@ -48,6 +48,7 @@ Honest status of what is **not implemented, not executed, or not operational**. 
 ## Deployment / operations
 
 - No production deployment performed; no real gateway/carrier/SMTP/object storage connected.
+- `scripts/audit-production.mjs` checks production **configuration files** (and optionally a local `.env`); it does not inspect live Render/Neon/Vercel state, does not prove backups, CORS origins, monitoring, domains or API connectivity, and is not a launch certificate. Its output states `deployment_verified: false` and lists the remaining blockers. See `docs/PRODUCTION-READINESS.md`.
 - The production Render Blueprint does **not** run `db:migrate` or `db:seed` during service deployment. Production migrations use the manually dispatched, protected `.github/workflows/production-migrate.yml` workflow. The one-time initial seed is opt-in, defaults to off, and refuses to run if a Spree store already exists. Render auto-deploy is disabled. Keep migrations separate from service deploys and never run the initial seed as a routine deployment step.
 - Backup automation documented only.
 - No penetration test; Brakeman/bundle-audit and RuboCop run in CI (status in TESTING/report). Coverage is collected as a non-gating Cobertura artifact.

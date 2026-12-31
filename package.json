@@ -28,6 +28,8 @@
     "test:all": "npm run frontend:lint && npm run frontend:build && npm run test:backend",
     "env:bootstrap": "bash scripts/bootstrap-env.sh",
     "audit:static": "node scripts/audit-static.mjs",
+    "audit:production": "node scripts/audit-production.mjs",
+    "preflight:env": "node scripts/audit-production.mjs --env",
     "test:e2e": "npm --prefix storefront run test:e2e"
   },
   "dependencies": {

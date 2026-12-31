@@ -11,11 +11,11 @@ Empire is a multi-vendor e-commerce platform built on **Spree Commerce 6.0.4** (
 | `server/` | Spree API backend + Empire domain (RFQ, quotes, payout review, COD, geography) | Ruby 4.0.10, Rails ~> 8.1.2, Spree = 6.0.4, PostgreSQL 18 |
 | `storefront/` | Customer storefront + Empire staff pages (payout review, RFQ) | Next.js 16.4.6, React 19.3, TypeScript, Tailwind 4 |
 | `apps/dashboard`, `apps/seller-dashboard` | Spree 6.0.4 React admin/seller starters (built + contract-tested in CI) | Vite, React, TypeScript, Biome, Vitest |
-| `docs/` | Architecture, feature matrix, marketplace, B2B, payments, shipping, localization, security, testing, deployment, limitations | Markdown |
+| `docs/` | Architecture, feature matrix, marketplace, B2B, payments, shipping, localization, security, testing, deployment, production readiness, limitations | Markdown |
 | `docs/api/spree-6.0.4/` | Vendored official Store/Admin/Seller OpenAPI specs + source commit | YAML |
 | `scripts/` | Static audit gate, env bootstrap, CI helpers, runtime verification | Node / Bash |
 | `docker-compose.dev.yml` / `docker-compose.yml` | Dev stack (demo seed, Mailpit) / production-image stack (no demo) | Docker Compose |
-| `.github/workflows/` | Backend, Frontend and E2E CI | GitHub Actions |
+| `.github/workflows/` | Backend, Frontend and E2E CI + protected production migrations | GitHub Actions |
 
 ## Stack
 
@@ -27,7 +27,7 @@ Empire is a multi-vendor e-commerce platform built on **Spree Commerce 6.0.4** (
 | Storefront | Next.js 16.4.6 + React 19.3 + TypeScript + Tailwind 4 |
 | Database | PostgreSQL 18 |
 | Jobs / cache / cable | Solid Queue / Solid Cache / Solid Cable (PostgreSQL-backed; no Redis required) |
-| Spree CLI | `@spree/cli` 3.7.0 (wraps Docker Compose for humans) |
+| Spree CLI | `@spree/cli` 3.8.0 (wraps Docker Compose for humans) |
 
 ## Quick start (development, requires Docker)
 
@@ -58,9 +58,12 @@ The Spree CLI equivalents (`npx spree dev`, `npx spree seed`, `npx spree rspec`,
 
 ```bash
 node scripts/audit-static.mjs               # static gate (no Ruby/Docker needed)
+npm run audit:production                    # production configuration gates (files only, no live environment)
 cd storefront && npm ci && npm test && npm run build
 npm run test:e2e                            # Playwright (needs the Docker stack running)
 ```
+
+`npm run preflight:env` additionally validates a local production `.env` without ever printing its values. It is a local operator check, not a deployment verification.
 
 Backend RSpec, Brakeman and bundle-audit run in GitHub Actions (the agent sandbox has no Ruby/PostgreSQL/Docker). See `docs/TESTING.md` for the full matrix and `docs/AUDIT-REPORT.md` for the latest execution evidence.
 
@@ -70,4 +73,4 @@ See `.env.example`. `npm run env:bootstrap` generates random local secrets and r
 
 ## Documentation
 
-Start with `docs/ARCHITECTURE.md` and `docs/FEATURE-MATRIX.md`. Every capability is classified as Spree-native, Empire-custom, or planned/blocked. `docs/KNOWN-LIMITATIONS.md` lists what is absent or unproven.
+Start with `docs/ARCHITECTURE.md` and `docs/FEATURE-MATRIX.md`. Every capability is classified as Spree-native, Empire-custom, or planned/blocked. `docs/KNOWN-LIMITATIONS.md` lists what is absent or unproven. For a launch, follow `docs/PRODUCTION-READINESS.md` (gates, environment ownership, ordered go-live steps, rollback) and the checklist in `docs/DEPLOYMENT.md`; the repository is prepared for production but is **not deployed** and has open owner-only blockers.

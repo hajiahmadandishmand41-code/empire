@@ -1,5 +1,7 @@
 # Deployment
 
+**Go-live runbook:** [`PRODUCTION-READINESS.md`](PRODUCTION-READINESS.md) lists the gates, the per-service environment variable ownership, the ordered launch sequence, rollback rules and the current owner-only blockers. This file remains the record of platform status and the operator checklist.
+
 ## Target topology and current status
 
 The approved target is four independently deployable parts:
@@ -70,6 +72,8 @@ Before using it, a repository administrator must create the GitHub Actions envir
 
 The workflow builds the exact Backend Docker image and runs the migration command against Neon from the protected GitHub runner. It never places the migrator URL into Render. For a new, empty database, select the optional `seed_initial_data` input once; the workflow refuses to seed if a Spree store already exists. The Empire seed updates the default store configuration, so it must not be used as a routine deployment command.
 
+The seed container receives `STORE_COUNTRY=AF`, `STORE_LOCALE=fa` and `STORE_CURRENCY=AFN`. In Spree 6.0.4, `Spree::Seeds::AdminUser` calls `Spree::Stores::ProvisionDefaults` while creating the first admin, which builds the default market, warehouse and delivery zones from those values; without them the store is provisioned for the US and the later Empire seed (which only updates Store columns) cannot repair those dependent records. `scripts/audit-static.mjs` fails if the workflow loses these variables. The seed prints the public publishable key (`Empire publishable key: …`); copy that token into the Storefront's `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY`.
+
 After the migration workflow reports **PASS**, manually deploy `empire-backend` in Render. The Blueprint has auto-deploy disabled to prevent a code push from deploying before the migration step.
 
 ### Initial production setup and rollout
@@ -135,6 +139,10 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 
 ## Production checklist
 
+On 2026-12-31 the local gates passed on this branch: `npm run audit:static`, `npm run audit:production`, `scripts/audit-exceptions.mjs`, storefront lint/typecheck and the Next.js production build. Frontend/Backend/E2E CI evidence for the release commit must still be collected from GitHub Actions (the sandbox has no Ruby, PostgreSQL or Docker). The gates prove configuration consistency only: **`deployment_verified: false`** remains in the production gate output, and every item below is still an operator action with real evidence.
+
+- [ ] Release commit recorded with Frontend CI, Backend CI and E2E CI run URLs (all PASS) and `npm run audit:production` PASS
+- [ ] `npm run preflight:env` PASS on the machine holding the real production `.env`; no demo/CI/placeholder credentials, no database URL in a local `.env`
 - [ ] Verified Vercel Marketplace Neon project/branch/region; runtime and migrator roles separated
 - [ ] Runtime URL exists only in Render; migrator URL exists only in the protected GitHub Actions environment
 - [ ] GitHub environment `empire-production` has required reviewers and correct secrets
@@ -143,7 +151,11 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 - [ ] Real `SECRET_KEY_BASE` and encryption keys generated, backed up, never rotated after data is encrypted
 - [ ] `RAILS_FORCE_SSL` / `RAILS_ASSUME_SSL` true; canonical host verified (Render hostname fallback or explicit `SPREE_HOST`)
 - [ ] CORS allows only the exact approved Admin and Seller dashboard origins; Storefront API requests stay same-origin through the Next.js rewrite unless that design is deliberately changed
-- [ ] SMTP, object storage, optional Meilisearch/CDN configured if used
+- [ ] `API_INTERNAL_URL`, `NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY` and `VITE_SPREE_API_URL` set for the right projects; publishable key copied from the seed output
+- [ ] Unnecessary Neon/S3/Auth integration variables removed from all three frontend projects after the DB owner identifies the resources and the Backend connection is proven
+- [ ] Custom domains and Vercel SSO-protection posture decided for a public launch (default URLs are SSO-protected)
+- [ ] SMTP, object storage, optional Meilisearch/CDN/Sentry configured if used
+- [ ] Live smoke test: `/up`, Store API, `/dashboard`, `/sellers`, storefront API proxy, admin/seller auth, `/jobs`, upload, outbound mail, Solid Queue job, cold start
 - [ ] Payment gateway only after legal review + sandbox proof
 - [ ] No demo seed / demo credentials in production
 
@@ -154,5 +166,7 @@ Each deployment must use its matching app root and an API proxy/origin that poin
 - No production migration or seed executed.
 - No Empire Backend deployment exists yet. The Render Free Blueprint configuration is for staging/smoke tests only, not production. The three Vercel frontends have `READY` Production-target deployments on `main` commit `2659875854bbf88a0f2ac5f0ca2979bec990fba8`, but remain SSO-protected on default domains; API connectivity and required environment-key presence still require verification.
 - No Vercel project settings or frontend environment variables changed.
+- Real production compute was never approved: the checked-in Blueprint remains Free/staging-only, and the production configuration gate reports that as an open blocker.
 - No real payment gateway or carrier connected.
 - Backup automation and restore procedure still require operational verification.
+- The 2026-12-31 preparation added static production gates, the Afghan-defaults seed fix and the go-live runbook; it did not contact Render, Neon or Vercel, did not change secrets, and did not deploy or migrate anything. See [`PRODUCTION-READINESS.md`](PRODUCTION-READINESS.md).
